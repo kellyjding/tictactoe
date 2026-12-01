@@ -1,34 +1,52 @@
-// Camera view, plus simulated blocks you can drag when "source" is "simulated".
+// Camera view: board grid (X pieces), program area (blocks), and the simulated tray.
 
-final int TRAY_Y = CAM_Y + CAM_H + 24;  // tray sits below the camera view, so blocks there are "not seen"
+int trayY() { return CAM_Y + CAM_H + 24; }  // the tray sits below the camera view, so items there are "not seen"
+final int TRAY_H = 228;
 
 void setupSimCards() {
   BlockType[] order = {BlockType.HAT, BlockType.WIN, BlockType.BLOCK, BlockType.CENTER,
                        BlockType.CORNER, BlockType.EDGE, BlockType.RANDOM};
-  int i = 0;
+  int slot = 0;
   for (BlockType t : order) {
     List<Integer> ids = catalog.idsFor(t);
-    if (!ids.isEmpty()) addTrayCard(ids.get(0), i++);
+    if (!ids.isEmpty()) addTrayBlock(ids.get(0), slot++);
   }
   int unknownId = 99;
   while (catalog.isKnown(unknownId)) unknownId++;
-  addTrayCard(unknownId, i);
+  addTrayBlock(unknownId, slot);
+  List<Integer> pieces = catalog.xPieceIds();
+  for (int i = 0; i < pieces.size(); i++) {
+    sim.addCard(pieces.get(i), toNormX(CAM_X + 30 + i * 50), toNormY(trayY() + 34 + 3 * 56));
+  }
 }
 
-void addTrayCard(int id, int slot) {
+void addTrayBlock(int id, int slot) {
   float px = CAM_X + 93 + (slot % 3) * 187;
-  float py = TRAY_Y + 34 + (slot / 3) * 56;
+  float py = trayY() + 34 + (slot / 3) * 56;
   sim.addCard(id, toNormX(px), toNormY(py));
 }
 
 float camPX(float nx) { return CAM_X + nx * CAM_W; }
 float camPY(float ny) { return CAM_Y + ny * CAM_H; }
 
+/** Topmost simulated block or piece under the mouse. */
+SimulatedBlockSource.Card simCardAt(float mx, float my) {
+  List<SimulatedBlockSource.Card> cs = sim.cards();
+  for (int i = cs.size() - 1; i >= 0; i--) {
+    SimulatedBlockSource.Card c = cs.get(i);
+    boolean piece = catalog.isXPiece(c.id);
+    float hw = piece ? PIECE_PX / 2 : BLOCK_PX_W / 2, hh = piece ? PIECE_PX / 2 : BLOCK_PX_H / 2;
+    if (abs(mx - camPX(c.x)) <= hw && abs(my - camPY(c.y)) <= hh) return c;
+  }
+  return null;
+}
+
 void drawCameraPanel() {
   fill(30);
   textAlign(LEFT, BOTTOM);
   textSize(15);
   text("Camera view (" + source.name() + ")", CAM_X, CAM_Y - 8);
+  drawButton(CALIB_X, CALIB_Y, CALIB_W, "Calibrate board", overCalibrate());
 
   stroke(150);
   strokeWeight(1);
@@ -46,16 +64,17 @@ void drawCameraPanel() {
   textAlign(LEFT, TOP);
   text("program area", ax0 + 4, ay0 + 3);
 
+  drawBoardGrid();
   drawStackGuide(ax0, ay0, ax1, ay1);
 
   if (source == sim) {
     noStroke();
     fill(232);
-    rect(CAM_X, TRAY_Y, CAM_W, 172, 6);
+    rect(CAM_X, trayY(), CAM_W, TRAY_H, 6);
     fill(110);
     textSize(11);
     textAlign(LEFT, BOTTOM);
-    text("tray (outside the camera) - drag blocks up into the program area", CAM_X, TRAY_Y - 3);
+    text("tray (outside the camera) - drag blocks to the program area, X pieces onto the board", CAM_X, trayY() - 3);
     for (SimulatedBlockSource.Card c : sim.cards()) drawCard(c);
   } else {
     drawTuioMarkers(markers);
@@ -64,6 +83,37 @@ void drawCameraPanel() {
   drawOrderBadges();
   if (source == sim) drawHelp();
   else drawTuioHelp(markers);
+}
+
+/** The physical board's grid as the camera sees it, with the squares read so far. */
+void drawBoardGrid() {
+  BoardArea b = boardArea;
+  for (int sq = 1; sq <= 9; sq++) {
+    int col = (sq - 1) % 3, row = (sq - 1) / 3;
+    float cx0 = camPX(lerp(b.x0, b.x1, col / 3.0)), cx1 = camPX(lerp(b.x0, b.x1, (col + 1) / 3.0));
+    float cy0 = camPY(lerp(b.y0, b.y1, row / 3.0)), cy1 = camPY(lerp(b.y0, b.y1, (row + 1) / 3.0));
+    boolean hasX = boardReading != null && boardReading.committed.contains(sq);
+    boolean hasO = match.oMoves().contains(sq);
+    stroke(150, 150, 150);
+    strokeWeight(1);
+    fill(hasX && hasO ? color(255, 210, 200) : hasX ? color(225, 233, 255) : color(250, 250, 244));
+    rect(min(cx0, cx1), min(cy0, cy1), abs(cx1 - cx0), abs(cy1 - cy0));
+    fill(170);
+    textSize(10);
+    textAlign(LEFT, TOP);
+    text(sq, min(cx0, cx1) + 3, min(cy0, cy1) + 2);
+    if (hasO) {
+      noFill();
+      stroke(200, 60, 40, 170);
+      strokeWeight(3);
+      float d = min(abs(cx1 - cx0), abs(cy1 - cy0)) * 0.55;
+      ellipse((cx0 + cx1) / 2, (cy0 + cy1) / 2, d, d);
+    }
+  }
+  fill(120);
+  textSize(11);
+  textAlign(LEFT, BOTTOM);
+  text("board", camPX(min(b.x0, b.x1)), camPY(min(b.y0, b.y1)) - 2);
 }
 
 /** Shaded band showing where the next blocks must sit to join the hat's stack. */
@@ -85,24 +135,41 @@ void drawStackGuide(float ax0, float ay0, float ax1, float ay1) {
 
 /** A block centered on a marker position (normalized coordinates). */
 void drawBlockAt(float nx, float ny, int id, float alpha, String suffix) {
-  float w = CARD_W * CAM_W, h = CARD_H * CAM_H;
-  drawScratchBlock(camPX(nx) - w / 2, camPY(ny) - h / 2, w, h, catalog.typeOf(id),
-                   catalog.labelFor(id) + suffix, alpha, false, 11);
+  drawScratchBlock(camPX(nx) - BLOCK_PX_W / 2, camPY(ny) - BLOCK_PX_H / 2, BLOCK_PX_W, BLOCK_PX_H,
+                   catalog.typeOf(id), catalog.labelFor(id) + suffix, alpha, false, 11);
+}
+
+/** An X game piece centered on a marker position. */
+void drawPieceAt(float nx, float ny, float alpha) {
+  float px = camPX(nx), py = camPY(ny), r = PIECE_PX / 2;
+  stroke(25, 55, 150, alpha);
+  strokeWeight(1);
+  fill(40, 80, 200, alpha);
+  ellipse(px, py, PIECE_PX, PIECE_PX);
+  stroke(255, alpha);
+  strokeWeight(4);
+  float k = r * 0.45;
+  line(px - k, py - k, px + k, py + k);
+  line(px - k, py + k, px + k, py - k);
 }
 
 void drawCard(SimulatedBlockSource.Card c) {
-  drawBlockAt(c.x, c.y, c.id, c.hidden ? 80 : 255, c.hidden ? " (hidden)" : "");
+  if (catalog.isXPiece(c.id)) drawPieceAt(c.x, c.y, c.hidden ? 80 : 255);
+  else drawBlockAt(c.x, c.y, c.id, c.hidden ? 80 : 255, c.hidden ? " (hidden)" : "");
 }
 
-/** Per-marker parser state: green = in program, orange = appearing, grey = missing (held). */
+/** Per-marker state: green = counted, orange = appearing, grey = missing (held). */
 void drawTrackDots() {
   noStroke();
-  for (ProgramParser.Track t : parser.tracks()) {
-    if (!t.joined) fill(255, 140, 0);
-    else if (!t.seenNow) fill(150);
-    else fill(40, 170, 60);
-    ellipse(camPX(t.x) + CARD_W * CAM_W / 2 + 8, camPY(t.y), 9, 9);
-  }
+  for (MarkerTracker.Track t : parser.tracks()) trackDot(t, camPX(t.x) + BLOCK_PX_W / 2 + 8, camPY(t.y));
+  for (MarkerTracker.Track t : boardReader.tracks()) trackDot(t, camPX(t.x) + PIECE_PX / 2 + 6, camPY(t.y) - PIECE_PX / 2);
+}
+
+void trackDot(MarkerTracker.Track t, float x, float y) {
+  if (!t.joined) fill(255, 140, 0);
+  else if (!t.seenNow) fill(150);
+  else fill(40, 170, 60);
+  ellipse(x, y, 9, 9);
 }
 
 /** Number each block in the current stack: H, 1, 2, ... */
@@ -112,7 +179,7 @@ void drawOrderBadges() {
   textAlign(CENTER, CENTER);
   for (int i = 0; i < blocks.size(); i++) {
     ProgramBlock b = blocks.get(i);
-    float bx = camPX(b.x) - CARD_W * CAM_W / 2 - 10, by = camPY(b.y);
+    float bx = camPX(b.x) - BLOCK_PX_W / 2 - 10, by = camPY(b.y);
     stroke(255);
     strokeWeight(1);
     fill(40);
@@ -122,14 +189,24 @@ void drawOrderBadges() {
   }
 }
 
+void drawButton(int x, int y, int w, String label, boolean hover) {
+  stroke(hover ? color(60, 110, 200) : color(150));
+  strokeWeight(1);
+  fill(hover ? color(232, 240, 255) : color(255));
+  rect(x, y, w, BTN_H, 6);
+  fill(hover ? color(40, 80, 170) : color(50));
+  textAlign(CENTER, CENTER);
+  textSize(13);
+  text(label, x + w / 2, y + BTN_H / 2 - 1);
+}
+
 void drawHelp() {
-  float y = TRAY_Y + 182;
+  float y = trayY() + TRAY_H + 10;
   fill(70);
   textSize(12);
   textAlign(LEFT, TOP);
   textLeading(17);
-  text("Drag blocks into the blue program area, one below the other under the hat.\n"
-     + "Right-click a block: hide it (simulated dropout).   Hold H: cover all markers.\n"
-     + "Dots: green = in program, orange = appearing, grey = missing.   C: all blocks back to the tray.",
+  text("Drag X pieces onto the board grid (one per turn) and blocks into the blue program area.\n"
+     + "Right-click a block or piece: hide it (dropout).   Hold H: cover everything.   C: all back to the tray.",
        CAM_X, y);
 }

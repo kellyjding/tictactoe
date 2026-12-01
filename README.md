@@ -23,22 +23,48 @@ run_tests.sh                compiles the .java classes + tests with Processing's
 
 ## Playing
 
-Open `TangibleTicTacToe/TangibleTicTacToe.pde` in Processing 4 and press Run.
+The camera sees two areas: a physical 3x3 **board** on the left, and the **program area** on
+the right (the right half of the picture, `programArea` in `data/settings.json`).
 
-- You are X: click an empty square. The robot (O) answers about 0.7 s later, using the
-  block program the camera sees. If its program gives it no move (no hat, or no block
-  applies), it waits and says why; fix the stack and it moves.
+| Marker IDs | What they are |
+|---|---|
+| 0-4 | X pieces: you play by putting one on the board each turn |
+| 5 | on robot's turn (hat) |
+| 6 | if robot can win on next turn, play winning square |
+| 7 | if opponent can win on their next turn, play blocking square |
+| 8 | if center is free, play center |
+| 9 | if corner is free, play a random corner |
+| 10 | if edge is free, play a random edge |
+| 11 | play random square |
+
+(Change them in `data/blocks.json`; each ID may be used once.)
+
+- Put an X piece on a square. About 1 s later the robot answers with an O, chosen by the
+  block program. O moves are shown on screen only (and as red circles on the camera view's
+  grid); put any token on the real square if you like.
+- If the program gives the robot no move (no hat, or no block applies), it waits and says
+  why; change the stack and it moves.
 - The block that decided the robot's move glows yellow in the program panel.
-- **Reset board** (button above the board) starts a new game.
+- The screen tells you if something is off: two Xs placed in one turn, an X missing, an X on
+  top of an O, or two X pieces in one square.
+- **Reset board** starts a new game: take the X pieces off the board and press it.
 
-Program changes take about 0.8 s to commit: 300 ms to join + 500 ms stable (see `data/settings.json`).
+### Calibrate the board
+
+The grey grid in the camera view shows where the sketch thinks the board is. To line it up
+with your real board: put one X piece in the middle of square 1 (top left) and one in the
+middle of square 9 (bottom right), with no other X pieces in view, then press
+**Calibrate board**. The result is saved to `data/board.json`. Recalibrate whenever the
+camera or the board moves.
+
+Changes take about 0.8 s to register: 300 ms to join + 500 ms stable (see `data/settings.json`).
 
 ### Without a camera
 
-Set `"source": "simulated"` in `data/settings.json` and restart. Drag blocks from the grey
-tray into the blue program area, one below the other under the hat. Right-click a block to
-hide it (one marker drops out); hold **H** to hide all of them (a hand wave); **C** puts every
-block back in the tray.
+Set `"source": "simulated"` in `data/settings.json` and restart. Drag X pieces from the grey
+tray onto the grid and blocks into the blue program area. Right-click a piece or block to hide
+it (one marker drops out); hold **H** to hide everything (a hand wave); **C** puts everything
+back in the tray.
 
 ## Run with real markers (milestone 2)
 
@@ -46,8 +72,8 @@ Already installed on this Mac: the TUIO library (`~/Processing/libraries/TUIO`) 
 reacTIVision 1.5.1 (`~/Applications/reacTIVision-1.5.1-mac64`).
 
 1. **Print markers.** Open `~/Applications/reacTIVision-1.5.1-mac64/symbols/default.pdf`.
-   Fiducials are numbered; use IDs 0-6 (HAT, WIN, BLOCK, CENTER, CORNER, EDGE, RANDOM; see
-   `data/blocks.json`). About 3-4 cm per marker is a good start for a laptop camera.
+   Fiducials are numbered; you need IDs 0-11 (0-4 X pieces, 5-11 blocks; see the table above).
+   About 3-4 cm per marker is a good start.
 2. **Start reacTIVision** (`reacTIVision.app`). Allow camera access if macOS asks; if you
    denied it earlier, turn it on in System Settings > Privacy & Security > Camera.
    It is an Intel app, so macOS may offer to install Rosetta the first time.
@@ -59,7 +85,8 @@ reacTIVision 1.5.1 (`~/Applications/reacTIVision-1.5.1-mac64`).
 3. **Run the sketch.** It starts on camera input (`"source": "tuio"` in `data/settings.json`).
    The text under the camera view says whether reacTIVision messages are arriving and how many
    frames per second.
-4. **Build a stack** in the blue program area: hat on top, blocks below it, in a column.
+4. **Calibrate the board** (see above), then build a stack in the program area: hat on top,
+   blocks below it, in a column.
 
 ### If the layout looks wrong
 
@@ -70,6 +97,9 @@ reacTIVision 1.5.1 (`~/Applications/reacTIVision-1.5.1-mac64`).
   A block joins if it is below the hat and within `crossTolerance` (default 0.12, in
   normalized camera units 0..1) of the hat sideways. Blocks can be any distance apart
   (`maxGap` 1.0); lower `maxGap` if you want blocks to have to touch.
-- **Markers faded and ignored**: they are outside `programArea`; widen it (e.g. `"x1": 1.0`).
+- **Blocks faded and ignored**: they are outside `programArea`. **X pieces faded**: they are
+  off the grid; recalibrate the board.
+- **Camera view squashed or stretched**: set `cameraWidth`/`cameraHeight` to reacTIVision's
+  capture size (the `<capture>` line in its `camera.xml`).
 
 Restart the sketch after editing `data/settings.json`.

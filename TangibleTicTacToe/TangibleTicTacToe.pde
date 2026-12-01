@@ -1,33 +1,43 @@
 // Tangible Tic-Tac-Toe: feasibility test for fiducial-marker block programs.
-// You play X by clicking the board; the robot plays O using the block program
-// read from the camera (reacTIVision over TUIO), or from simulated blocks when
-// "source" is "simulated" in data/settings.json.
+// The camera sees two things: X pieces on a physical 3x3 board (left), and a stack of
+// program blocks (right). You play X with the pieces; the robot plays O on screen,
+// following the block program. reacTIVision sends the markers over TUIO; set
+// "source": "simulated" in data/settings.json to use draggable on-screen pieces instead.
 //
-// The game, bot, parser and block sources are plain Java (.java tabs) with no
-// Processing code, so tests/ can run them. The .pde tabs are UI only.
+// The game, bot, parser and readers are plain Java (.java tabs) with no Processing code,
+// so tests/ can run them. The .pde tabs are UI only.
 
 import java.util.*;
 
 // Layout (pixels)
-final int CAM_X = 20, CAM_Y = 50, CAM_W = 560, CAM_H = 420;  // camera view, 4:3 like reacTIVision's 640x480
-final float CARD_W = 0.31, CARD_H = 0.11;                      // block size in the camera view, normalized
+final int CAM_X = 20, CAM_Y = 50, CAM_W = 560;
+int CAM_H = 315;                                // from cameraWidth/cameraHeight in settings.json
+final int BLOCK_PX_W = 174, BLOCK_PX_H = 46;    // a block drawn in the camera view
+final int PIECE_PX = 34;                        // an X piece drawn in the camera view
 final int BOARD_X = 620, BOARD_Y = 50, CELL = 110;
 final int PROG_X = 990, PROG_Y = 50, PROG_W = 390;
-final int RESET_W = 110, RESET_H = 28, RESET_X = BOARD_X + 3 * CELL - RESET_W, RESET_Y = BOARD_Y - 36;
+final int BTN_H = 28;
+final int RESET_W = 110, RESET_X = BOARD_X + 3 * CELL - RESET_W, RESET_Y = BOARD_Y - 36;
+final int CALIB_W = 140, CALIB_X = CAM_X + CAM_W - CALIB_W, CALIB_Y = CAM_Y - 36;
 
-final char HUMAN = 'X', ROBOT = 'O';
+final char HUMAN = Match.HUMAN, ROBOT = Match.ROBOT;
 final int ROBOT_DELAY_MS = 700;  // pause before the robot moves, so you can see it happen
 
 BlockCatalog catalog;
 ParserConfig cfg;
 ProgramParser parser;
+BoardArea boardArea = new BoardArea();
+BoardReader boardReader;
 SimulatedBlockSource sim;
 BlockSource source;
 ParseResult result;
-
+BoardReading boardReading;
+Match match = new Match();
 Game game = new Game();
+
 long botSeed = 1;
 float fieldWidthMm = 400;
+float cameraWidth = 1280, cameraHeight = 720;
 int tuioPort = 3333;
 boolean startWithTuio = true;
 CameraTransform cameraTransform = new CameraTransform();
@@ -53,7 +63,9 @@ void setup() {
   blockFont = createFont(pickFont(new String[] {"HelveticaNeue-Bold", "Helvetica-Bold", "Arial-BoldMT", "Arial Bold"}), 12);
   textFont(uiFont);
   loadConfig();
+  CAM_H = round(CAM_W * cameraHeight / cameraWidth);
   parser = new ProgramParser(catalog, cfg);
+  boardReader = new BoardReader(catalog, cfg, boardArea);
   sim = new SimulatedBlockSource();
   setupSimCards();
   setupTuio(tuioPort, cameraTransform);
@@ -66,6 +78,9 @@ void draw() {
   sim.setOccludeAll(handCover);
   markers = source.snapshot(now);
   result = parser.update(markers, now);
+  boardReading = boardReader.update(markers, now);
+  match.setXSquares(boardReading.committed);
+  game = match.game();
   updateProposal();
   runRobot();
 
@@ -85,7 +100,7 @@ void updateProposal() {
 }
 
 boolean robotsTurn() {
-  return !game.isOver() && game.turnByCount() == ROBOT;
+  return match.state() == Match.State.ROBOT_TURN;
 }
 
 /** After you place an X, the robot plays once its program gives it a move. */
@@ -96,7 +111,8 @@ void runRobot() {
   }
   if (robotDueAt < 0) robotDueAt = millis() + ROBOT_DELAY_MS;
   if (millis() < robotDueAt || !proposal.moved()) return;  // no move: wait until the program allows one
-  game.set(proposal.square, ROBOT);
+  match.robotPlays(proposal.square);
+  game = match.game();
   lastBotSquare = proposal.square;
   lastRobotMove = proposal;
   lastRobotProgram = result.committed.key();
@@ -116,10 +132,32 @@ int firedIndex() {
 }
 
 void resetGame() {
-  game.reset();
+  match.reset();
+  game = match.game();
   lastBotSquare = -1;
   lastRobotMove = null;
   robotDueAt = -1;
+}
+
+/** Fit the grid to two X pieces placed in the middle of squares 1 and 9, then save it. */
+void calibrateBoard() {
+  ArrayList<Marker> xs = new ArrayList<Marker>();
+  for (Marker m : markers) if (catalog.isXPiece(m.id)) xs.add(m);
+  if (xs.size() != 2) {
+    flash("To calibrate, put one X piece in the middle of square 1 (top left) and one in square 9 (bottom right). The camera sees "
+          + xs.size() + " X pieces.");
+    return;
+  }
+  Marker a = xs.get(0), b = xs.get(1);
+  if (a.x + a.y > b.x + b.y) { Marker t = a; a = b; b = t; }  // a = top-left in the picture = square 1
+  if (abs(b.x - a.x) < 0.05 || abs(b.y - a.y) < 0.05) {
+    flash("Those two X pieces are too close together. Put them on squares 1 and 9 (opposite corners).");
+    return;
+  }
+  boardArea.calibrate(a.x, a.y, b.x, b.y);
+  boardReader.clear();
+  saveBoardCalibration();
+  flash("Board calibrated and saved to data/board.json");
 }
 
 /** First of the candidate font names installed on this machine (falls back to SansSerif). */
@@ -131,7 +169,7 @@ String pickFont(String[] candidates) {
 
 void flash(String s) {
   flashText = s;
-  flashUntil = millis() + 3000;
+  flashUntil = millis() + 5000;
 }
 
 // ---------------------------------------------------------------- config
@@ -140,7 +178,8 @@ void loadConfig() {
   catalog = new BlockCatalog();
   cfg = new ParserConfig();
   try {
-    JSONObject types = loadJSONObject("blocks.json").getJSONObject("types");
+    JSONObject bj = loadJSONObject("blocks.json");
+    JSONObject types = bj.getJSONObject("types");
     for (Object k : types.keys()) {
       String name = (String) k;
       BlockType t = BlockCatalog.parseType(name);
@@ -153,11 +192,16 @@ void loadConfig() {
       JSONArray ids = o.getJSONArray("ids");
       for (int i = 0; i < ids.size(); i++) catalog.assign(ids.getInt(i), t);
     }
+    if (bj.hasKey("xPieces")) {
+      JSONArray ids = bj.getJSONObject("xPieces").getJSONArray("ids");
+      for (int i = 0; i < ids.size(); i++) catalog.assignXPiece(ids.getInt(i));
+    }
   } catch (Exception e) {
     configErrors.add("could not read data/blocks.json (" + e + "); using default IDs");
     catalog = BlockCatalog.defaults();
   }
   for (String err : catalog.errors()) configErrors.add("blocks.json: " + err);
+  if (catalog.xPieceIds().isEmpty()) configErrors.add("blocks.json: no X piece IDs (\"xPieces\")");
 
   try {
     JSONObject s = loadJSONObject("settings.json");
@@ -177,6 +221,8 @@ void loadConfig() {
     cfg.stableMs = s.getInt("stableMs", (int) cfg.stableMs);
     botSeed = s.getInt("randomSeed", 1);
     fieldWidthMm = s.getFloat("fieldWidthMm", fieldWidthMm);
+    cameraWidth = s.getFloat("cameraWidth", cameraWidth);
+    cameraHeight = s.getFloat("cameraHeight", cameraHeight);
     tuioPort = s.getInt("tuioPort", tuioPort);
     startWithTuio = !s.getString("source", "tuio").equalsIgnoreCase("simulated");
     cameraTransform.mirrorX = s.getBoolean("mirrorX", false);
@@ -184,13 +230,37 @@ void loadConfig() {
   } catch (Exception e) {
     configErrors.add("could not read data/settings.json (" + e + "); using defaults");
   }
+
+  // Board grid position: written by the Calibrate board button. Defaults if never calibrated.
+  File bf = new File(dataPath("board.json"));
+  if (bf.exists()) {
+    try {
+      JSONObject b = loadJSONObject(bf.getAbsolutePath());
+      boardArea.x0 = b.getFloat("x0", boardArea.x0);
+      boardArea.y0 = b.getFloat("y0", boardArea.y0);
+      boardArea.x1 = b.getFloat("x1", boardArea.x1);
+      boardArea.y1 = b.getFloat("y1", boardArea.y1);
+    } catch (Exception e) {
+      configErrors.add("could not read data/board.json (" + e + "); press Calibrate board");
+    }
+  }
+}
+
+void saveBoardCalibration() {
+  JSONObject b = new JSONObject();
+  b.setString("_comment", "Written by the Calibrate board button: outer corners of the 3x3 grid (square 1 corner = x0,y0; square 9 corner = x1,y1), normalized camera coordinates.");
+  b.setFloat("x0", boardArea.x0);
+  b.setFloat("y0", boardArea.y0);
+  b.setFloat("x1", boardArea.x1);
+  b.setFloat("y1", boardArea.y1);
+  saveJSONObject(b, dataPath("board.json"));
 }
 
 // ---------------------------------------------------------------- input
 
 void keyPressed() {
-  // Simulated blocks only: H covers every marker while held (a hand over the blocks),
-  // C puts every block back in the tray.
+  // Simulated input only: H covers every marker while held (a hand over the table),
+  // C puts every block and piece back in the tray.
   char k = Character.toLowerCase(key);
   if (k == 'h') handCover = true;
   else if (k == 'c') sim.sendAllHome();
@@ -206,26 +276,17 @@ float dragDX, dragDY;
 float toNormX(float px) { return (px - CAM_X) / (float) CAM_W; }
 float toNormY(float py) { return (py - CAM_Y) / (float) CAM_H; }
 
-boolean overReset() {
-  return mouseX >= RESET_X && mouseX < RESET_X + RESET_W && mouseY >= RESET_Y && mouseY < RESET_Y + RESET_H;
+boolean over(int x, int y, int w, int h) {
+  return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 }
+boolean overReset() { return over(RESET_X, RESET_Y, RESET_W, BTN_H); }
+boolean overCalibrate() { return over(CALIB_X, CALIB_Y, CALIB_W, BTN_H); }
 
 void mousePressed() {
-  if (overReset()) {
-    resetGame();
-    return;
-  }
-  int sq = boardSquareAt(mouseX, mouseY);
-  if (sq > 0) {
-    if (game.isOver()) flash("Game over - press Reset board to play again");
-    else if (robotsTurn()) flash("Wait for the robot's move");
-    else if (!game.isFree(sq)) flash("That square is taken");
-    else game.set(sq, HUMAN);
-    return;
-  }
+  if (overReset()) { resetGame(); return; }
+  if (overCalibrate()) { calibrateBoard(); return; }
   if (source != sim) return;
-  float nx = toNormX(mouseX), ny = toNormY(mouseY);
-  SimulatedBlockSource.Card c = sim.cardAt(nx, ny, CARD_W / 2, CARD_H / 2);
+  SimulatedBlockSource.Card c = simCardAt(mouseX, mouseY);
   if (c == null) return;
   if (mouseButton == RIGHT) {
     if (c.inView()) c.hidden = !c.hidden;
@@ -233,8 +294,8 @@ void mousePressed() {
   }
   sim.bringToFront(c);
   dragging = c;
-  dragDX = c.x - nx;
-  dragDY = c.y - ny;
+  dragDX = c.x - toNormX(mouseX);
+  dragDY = c.y - toNormY(mouseY);
 }
 
 void mouseDragged() {
@@ -245,10 +306,4 @@ void mouseReleased() {
   if (dragging == null) return;
   if (!dragging.inView()) sim.sendHome(dragging);  // dropped outside the camera: back to the tray
   dragging = null;
-}
-
-int boardSquareAt(int mx, int my) {
-  if (mx < BOARD_X || my < BOARD_Y || mx >= BOARD_X + 3 * CELL || my >= BOARD_Y + 3 * CELL) return -1;
-  int col = (mx - BOARD_X) / CELL, row = (my - BOARD_Y) / CELL;
-  return row * 3 + col + 1;
 }

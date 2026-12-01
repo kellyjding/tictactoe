@@ -1,13 +1,13 @@
 {
-  "_comment": "Coordinates are normalized camera coordinates (0..1, origin top-left). Times in ms. maxGap 1.0 = blocks can be any distance apart, as long as each is below the previous one and within crossTolerance of the hat sideways.",
+  "_comment": "Coordinates are normalized camera coordinates (0..1, origin top-left). Times in ms. The board grid position lives in board.json (written by the Calibrate board button). cameraWidth/Height: reacTIVision's capture size, used to draw the camera view in the right shape.",
   "source": "tuio",
   "tuioPort": 3333,
   "mirrorX": false,
   "mirrorY": false,
   "programArea": {
-    "x0": 0.0,
+    "x0": 0.5,
     "y0": 0.0,
-    "x1": 0.5,
+    "x1": 1.0,
     "y1": 1.0
   },
   "orderAxis": "vertical",
@@ -18,5 +18,7 @@
   "leaveMs": 300,
   "stableMs": 500,
   "randomSeed": 1,
-  "fieldWidthMm": 400
+  "fieldWidthMm": 400,
+  "cameraWidth": 1280,
+  "cameraHeight": 720
 }

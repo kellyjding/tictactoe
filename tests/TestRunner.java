@@ -41,6 +41,8 @@ public class TestRunner {
     BotTests.run();
     System.out.println("Parser");
     ParserTests.run();
+    System.out.println("Board");
+    BoardTests.run();
     System.out.println();
     System.out.println(failed == 0
         ? "ALL PASSED (" + passed + " checks)"

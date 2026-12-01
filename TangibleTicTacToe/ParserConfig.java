@@ -1,7 +1,7 @@
 /** Geometry and timing for ProgramParser. Loaded from data/settings.json by the sketch. */
 public class ParserConfig {
   /** Program area, in normalized camera coordinates. Markers outside it are ignored. */
-  public float areaX0 = 0f, areaY0 = 0f, areaX1 = 0.5f, areaY1 = 1f;
+  public float areaX0 = 0.5f, areaY0 = 0f, areaX1 = 1f, areaY1 = 1f;
 
   /** false: stack is read top-to-bottom along y. true: read left-to-right along x. */
   public boolean horizontal = false;

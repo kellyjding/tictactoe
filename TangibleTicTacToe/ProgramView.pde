@@ -77,9 +77,12 @@ void drawStatusBar() {
   if (source == tuio && tuio.problem() != null) st = "camera: " + tuio.problem() + " | " + st;
   text("Status: " + st, 12, y + h / 2);
   if (millis() < flashUntil) {
-    fill(160, 60, 20);
-    textAlign(RIGHT, CENTER);
-    text(flashText, width - 12, y + h / 2);
+    noStroke();
+    fill(255, 244, 200);
+    rect(0, y - 32, width, 32);
+    fill(120, 70, 10);
+    textAlign(LEFT, CENTER);
+    text(flashText, 12, y - 16);
   }
   if (!configErrors.isEmpty()) {
     fill(190, 30, 30);

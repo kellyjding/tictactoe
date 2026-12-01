@@ -1,12 +1,13 @@
 {
-  "_comment": "Maps reacTIVision fiducial IDs to block types. Several IDs may share a type (printed duplicates). Edit labels freely; type names must stay as they are.",
+  "_comment": "Maps reacTIVision fiducial IDs to X game pieces and program blocks. Each ID may be used once. Edit labels freely; type names must stay as they are.",
+  "xPieces": { "ids": [0, 1, 2, 3, 4] },
   "types": {
-    "HAT":    { "label": "on robot's turn",                                             "ids": [0, 10] },
-    "WIN":    { "label": "if robot can win on next turn, play winning square",          "ids": [1, 11] },
-    "BLOCK":  { "label": "if opponent can win on their next turn, play blocking square", "ids": [2, 12] },
-    "CENTER": { "label": "if center is free, play center",                              "ids": [3, 13] },
-    "CORNER": { "label": "if corner is free, play a random corner",                     "ids": [4, 14] },
-    "EDGE":   { "label": "if edge is free, play a random edge",                         "ids": [5, 15] },
-    "RANDOM": { "label": "play random square",                                          "ids": [6, 16] }
+    "HAT":    { "label": "on robot's turn",                                               "ids": [5] },
+    "WIN":    { "label": "if robot can win on next turn, play winning square",            "ids": [6] },
+    "BLOCK":  { "label": "if opponent can win on their next turn, play blocking square",  "ids": [7] },
+    "CENTER": { "label": "if center is free, play center",                                "ids": [8] },
+    "CORNER": { "label": "if corner is free, play a random corner",                       "ids": [9] },
+    "EDGE":   { "label": "if edge is free, play a random edge",                           "ids": [10] },
+    "RANDOM": { "label": "play random square",                                            "ids": [11] }
   }
 }

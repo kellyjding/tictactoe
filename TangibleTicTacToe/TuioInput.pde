@@ -80,12 +80,15 @@ void removeTuioBlob(TuioBlob b) {}
 
 void drawTuioMarkers(List<Marker> markers) {
   for (Marker m : markers) {
-    drawBlockAt(m.x, m.y, m.id, cfg.inArea(m.x, m.y) ? 255 : 80, "");
+    if (catalog.isXPiece(m.id)) drawPieceAt(m.x, m.y, boardArea.squareAt(m.x, m.y) > 0 ? 255 : 90);
+  }
+  for (Marker m : markers) {
+    if (!catalog.isXPiece(m.id)) drawBlockAt(m.x, m.y, m.id, cfg.inArea(m.x, m.y) ? 255 : 80, "");
   }
 }
 
 void drawTuioHelp(List<Marker> markers) {
-  float y = CAM_Y + CAM_H + 24;
+  float y = CAM_Y + CAM_H + 16;
   tuio.updateRate();
   String problem = tuio.problem();
   textAlign(LEFT, TOP);
@@ -101,9 +104,10 @@ void drawTuioHelp(List<Marker> markers) {
   fill(70);
   textSize(12);
   textLeading(17);
-  text("Place blocks in the blue program area, one below the other under the hat.\n"
-     + "Faded blocks are outside the program area and are ignored.\n"
-     + "Dots: green = in program, orange = appearing, grey = missing.\n"
-     + "Mirroring and program area: data/settings.json (mirrorX, mirrorY, programArea).",
+  text("Play X by putting an X piece on the board grid, one per turn.\n"
+     + "Build the program in the blue area, one block below the other under the hat.\n"
+     + "Faded items are off the grid / outside the program area and are ignored.\n"
+     + "Grid doesn't line up? Put X pieces on squares 1 and 9 and press Calibrate board.\n"
+     + "Dots: green = counted, orange = appearing, grey = missing.",
        CAM_X, y, CAM_W, 120);
 }

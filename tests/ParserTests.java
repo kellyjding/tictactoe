@@ -5,8 +5,9 @@ public class ParserTests {
   static final BlockType HAT = BlockType.HAT, WIN = BlockType.WIN, BLOCK = BlockType.BLOCK,
       CENTER = BlockType.CENTER, CORNER = BlockType.CORNER, RANDOM = BlockType.RANDOM,
       UNKNOWN = BlockType.UNKNOWN;
-  // IDs from BlockCatalog.defaults()
-  static final int ID_HAT = 0, ID_WIN = 1, ID_BLOCK = 2, ID_CENTER = 3, ID_CORNER = 4, ID_RANDOM = 6;
+  // IDs from BlockCatalog.defaults(): X pieces 0-4, blocks 5-11
+  static final int ID_HAT = 5, ID_WIN = 6, ID_BLOCK = 7, ID_CENTER = 8, ID_CORNER = 9, ID_RANDOM = 11;
+  static final int ID_X_PIECE = 0;
 
   /** A parser plus a fake clock advancing in ~30 fps frames. */
   static class Rig {
@@ -106,20 +107,20 @@ public class ParserTests {
       TestRunner.check(r.status().contains("no hat block"), r.status());
     });
     TestRunner.test("markers outside the program area are ignored", () -> {
-      ParserConfig c = new ParserConfig();  // default area x 0..0.5
+      ParserConfig c = new ParserConfig();  // default area x 0.5..1 (board is on the left)
       c.crossTolerance = 0.1f;
       c.maxGap = 0.12f;
       Rig rig = new Rig(c);
-      ParseResult r = rig.settle(m(ID_HAT, 0.45, 0.2), m(ID_WIN, 0.52, 0.3), m(ID_CENTER, 0.9, 0.9));
+      ParseResult r = rig.settle(m(ID_HAT, 0.55, 0.2), m(ID_WIN, 0.48, 0.3), m(ID_CENTER, 0.1, 0.9));
       TestRunner.eq(asList(HAT), types(r), "block just outside area not added");
       TestRunner.eq(1, r.presentCount, "outside markers not counted");
-      r = new Rig(c).settle(m(ID_HAT, 0.6, 0.2), m(ID_WIN, 0.4, 0.3));
+      r = new Rig(c).settle(m(ID_HAT, 0.4, 0.2), m(ID_WIN, 0.6, 0.3));
       TestRunner.check(!r.committed.hasHat, "hat outside area -> no hat");
     });
     TestRunner.test("two hats: leftmost wins and status says so", () -> {
-      ParseResult r = new Rig().settle(m(ID_HAT, 0.4, 0.2), m(ID_CENTER, 0.4, 0.3), m(10, 0.1, 0.2), m(ID_WIN, 0.1, 0.3));
+      ParseResult r = new Rig().settle(m(ID_HAT, 0.4, 0.2), m(ID_CENTER, 0.4, 0.3), m(ID_HAT, 0.1, 0.2), m(ID_WIN, 0.1, 0.3));
       TestRunner.eq(asList(HAT, WIN), types(r), "leftmost hat's stack");
-      TestRunner.eq(10, r.committed.blocks.get(0).fid, "duplicate hat id 10 used");
+      TestRunner.check(r.committed.blocks.get(0).x < 0.2f, "left hat used");
       TestRunner.check(r.status().contains("2 hats"), r.status());
     });
     TestRunner.test("two physical copies of the same ID both count", () -> {
@@ -190,7 +191,7 @@ public class ParserTests {
     });
     TestRunner.test("default settings: blocks far apart in a column still form a stack", () -> {
       ParserConfig c = new ParserConfig();
-      c.areaX1 = 1;
+      c.areaX0 = 0;
       ParseResult r = new Rig(c).settle(m(ID_HAT, 0.3, 0.1), m(ID_WIN, 0.38, 0.45), m(ID_CENTER, 0.25, 0.9));
       TestRunner.eq(asList(HAT, WIN, CENTER), types(r), "wide gaps and hand-held wobble");
       TestRunner.eq(0, r.looseCount, "nothing loose");
@@ -200,9 +201,14 @@ public class ParserTests {
                                        m(ID_BLOCK, 0.3, 0.3), m(ID_CORNER, 0.3, 0.6));
       TestRunner.eq(3, r.looseReasons.size(), "three loose: " + r.looseReasons);
       String all = String.join(" / ", r.looseReasons);
-      TestRunner.check(all.contains("(id 1): above the hat"), all);
-      TestRunner.check(all.contains("(id 3): 0.10 sideways from the hat (limit 0.05)"), all);
-      TestRunner.check(all.contains("(id 4): gap of 0.30 after the block above it (limit 0.12)"), all);
+      TestRunner.check(all.contains("(id 6): above the hat"), all);
+      TestRunner.check(all.contains("(id 8): 0.10 sideways from the hat (limit 0.05)"), all);
+      TestRunner.check(all.contains("(id 9): gap of 0.30 after the block above it (limit 0.12)"), all);
+    });
+    TestRunner.test("X pieces in the program area are not blocks", () -> {
+      ParseResult r = new Rig().settle(m(ID_HAT, 0.3, 0.2), m(ID_X_PIECE, 0.3, 0.25), m(ID_WIN, 0.3, 0.3));
+      TestRunner.eq(asList(HAT, WIN), types(r), "X piece skipped");
+      TestRunner.eq(0, r.unknownCount, "not counted as unknown");
     });
     TestRunner.test("camera mirroring flips coordinates before parsing", () -> {
       CameraTransform tf = new CameraTransform();
@@ -240,7 +246,7 @@ public class ParserTests {
           else if (!firstKey.equals(r.committed.key())) changes++;
         }
       }
-      TestRunner.eq("0,1,2,6", firstKey, "committed order");
+      TestRunner.eq("5,6,7,11", firstKey, "committed order");
       TestRunner.eq(0, changes, "order changes");
     });
   }

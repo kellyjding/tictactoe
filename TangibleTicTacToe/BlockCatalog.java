@@ -7,21 +7,20 @@ import java.util.*;
 public class BlockCatalog {
   private final Map<Integer, BlockType> byId = new HashMap<>();
   private final Map<BlockType, String> labels = new EnumMap<>(BlockType.class);
+  private final Set<Integer> xPieces = new TreeSet<>();
   private final List<String> errors = new ArrayList<>();
 
   public BlockCatalog() {
     for (BlockType t : BlockType.values()) labels.put(t, t.defaultLabel);
   }
 
-  /** IDs 0-6 for the seven blocks, 10-16 for printed duplicates (matches data/blocks.json). */
+  /** X pieces 0-4, blocks 5-11 (matches data/blocks.json). */
   public static BlockCatalog defaults() {
     BlockCatalog c = new BlockCatalog();
     BlockType[] order = {BlockType.HAT, BlockType.WIN, BlockType.BLOCK, BlockType.CENTER,
                          BlockType.CORNER, BlockType.EDGE, BlockType.RANDOM};
-    for (int i = 0; i < order.length; i++) {
-      c.assign(i, order[i]);
-      c.assign(i + 10, order[i]);
-    }
+    for (int i = 0; i < order.length; i++) c.assign(i + 5, order[i]);
+    for (int i = 0; i <= 4; i++) c.assignXPiece(i);
     return c;
   }
 
@@ -35,12 +34,33 @@ public class BlockCatalog {
   }
 
   public void assign(int id, BlockType type) {
+    if (xPieces.contains(id)) {
+      errors.add("id " + id + " is both an X piece and a " + type + " block (keeping X piece)");
+      return;
+    }
     BlockType prev = byId.get(id);
     if (prev != null && prev != type) {
       errors.add("id " + id + " is assigned to both " + prev + " and " + type + " (keeping " + prev + ")");
       return;
     }
     byId.put(id, type);
+  }
+
+  /** Marks an ID as an X game piece (read from the board, never part of a program). */
+  public void assignXPiece(int id) {
+    if (byId.containsKey(id)) {
+      errors.add("id " + id + " is both a " + byId.get(id) + " block and an X piece (keeping the block)");
+      return;
+    }
+    xPieces.add(id);
+  }
+
+  public boolean isXPiece(int id) {
+    return xPieces.contains(id);
+  }
+
+  public List<Integer> xPieceIds() {
+    return new ArrayList<>(xPieces);
   }
 
   public void setLabel(BlockType type, String label) {
@@ -57,6 +77,7 @@ public class BlockCatalog {
   }
 
   public String labelFor(int id) {
+    if (xPieces.contains(id)) return "X piece (id " + id + ")";
     BlockType t = typeOf(id);
     return t == BlockType.UNKNOWN ? "unknown block (id " + id + ")" : labels.get(t);
   }
@@ -69,7 +90,7 @@ public class BlockCatalog {
   }
 
   public boolean isKnown(int id) {
-    return byId.containsKey(id);
+    return byId.containsKey(id) || xPieces.contains(id);
   }
 
   /** Problems found while building the catalog (conflicting IDs, block types with no ID). */

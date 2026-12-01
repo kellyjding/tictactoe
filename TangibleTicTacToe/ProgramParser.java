@@ -4,62 +4,20 @@ import java.util.*;
  * Turns the markers seen each frame into an ordered program.
  *
  * Per frame:
- *  1. Drop markers outside the program area.
- *  2. Match markers to tracks (same fiducial ID, nearest first), so a block keeps its
- *     identity even when the camera gives it a new TUIO session ID.
- *  3. Debounce: a track joins after being seen for joinMs, and leaves after being
- *     missing for leaveMs (it keeps its last position meanwhile).
- *  4. Build the stack from joined tracks: the leftmost hat, then repeatedly the nearest
- *     block further along the stack that is within crossTolerance of the hat and within
- *     maxGap of the previous block. Blocks before the hat are ignored.
- *  5. Commit: the candidate becomes the committed program once its ID order has been
+ *  1. Keep block markers inside the program area (X pieces and anything outside are ignored).
+ *  2. Debounce them with a MarkerTracker (join after joinMs, leave after leaveMs).
+ *  3. Build the stack from joined blocks: the leftmost hat, then repeatedly the nearest
+ *     block further along the stack that is within crossTolerance of the hat sideways and
+ *     within maxGap of the previous block. Blocks before the hat are ignored.
+ *  4. Commit: the candidate becomes the committed program once its ID order has been
  *     unchanged for stableMs.
  *
  * Time is passed in, never read from a clock, so the parser can be unit-tested.
  */
 public class ProgramParser {
-
-  public static class Track {
-    public final int fid;
-    public final BlockType type;
-    public final long firstSeenMs;
-    public long sessionId;
-    public float x, y, angle;
-    public long lastSeenMs;
-    public boolean joined;
-    public boolean seenNow;
-
-    Track(Marker m, BlockType type, long now) {
-      this.fid = m.id;
-      this.type = type;
-      this.firstSeenMs = now;
-      update(m, now);
-    }
-
-    void update(Marker m, long now) {
-      sessionId = m.sessionId;
-      x = m.x;
-      y = m.y;
-      angle = m.angle;
-      lastSeenMs = now;
-      seenNow = true;
-    }
-  }
-
-  private static class Pair {
-    final int det;
-    final Track track;
-    final float dist;
-    Pair(int det, Track track, float dist) {
-      this.det = det;
-      this.track = track;
-      this.dist = dist;
-    }
-  }
-
   private final BlockCatalog catalog;
   private final ParserConfig cfg;
-  private final List<Track> tracks = new ArrayList<>();
+  private final MarkerTracker tracker;
   private Program committed = Program.none();
   private String pendingKey = null;
   private long pendingSince = 0;
@@ -67,6 +25,7 @@ public class ProgramParser {
   public ProgramParser(BlockCatalog catalog, ParserConfig cfg) {
     this.catalog = catalog;
     this.cfg = cfg;
+    this.tracker = new MarkerTracker(catalog::typeOf, cfg);
   }
 
   public ParserConfig config() {
@@ -77,58 +36,44 @@ public class ProgramParser {
     return committed;
   }
 
-  /** Current tracks (joined and still-appearing), for drawing and diagnostics. */
-  public List<Track> tracks() {
-    return Collections.unmodifiableList(tracks);
+  /** Current block tracks (joined and still-appearing), for drawing and diagnostics. */
+  public List<MarkerTracker.Track> tracks() {
+    return tracker.tracks();
   }
 
   public void reset() {
-    tracks.clear();
+    tracker.clear();
     committed = Program.none();
     pendingKey = null;
   }
 
   public ParseResult update(List<Marker> markers, long now) {
-    // 1. Program area only.
     List<Marker> dets = new ArrayList<>();
-    for (Marker m : markers) if (cfg.inArea(m.x, m.y)) dets.add(m);
-
-    // 2. Match to tracks.
-    for (Track t : tracks) t.seenNow = false;
-    match(dets, now);
-
-    // 3. Join / leave.
-    Iterator<Track> it = tracks.iterator();
-    while (it.hasNext()) {
-      Track t = it.next();
-      if (t.seenNow) {
-        if (!t.joined && now - t.firstSeenMs >= cfg.joinMs) t.joined = true;
-      } else if (now - t.lastSeenMs >= cfg.leaveMs) {
-        it.remove();
-      }
+    for (Marker m : markers) {
+      if (cfg.inArea(m.x, m.y) && !catalog.isXPiece(m.id)) dets.add(m);
     }
+    tracker.update(dets, now);
 
-    // 4. Build the stack.
-    List<Track> present = new ArrayList<>();
+    List<MarkerTracker.Track> present = new ArrayList<>();
     int appearing = 0, missing = 0, unknown = 0;
-    for (Track t : tracks) {
+    for (MarkerTracker.Track t : tracker.tracks()) {
       if (!t.joined) { appearing++; continue; }
       present.add(t);
       if (!t.seenNow) missing++;
       if (t.type == BlockType.UNKNOWN) unknown++;
     }
-    List<Track> hats = new ArrayList<>();
-    for (Track t : present) if (t.type == BlockType.HAT) hats.add(t);
+    List<MarkerTracker.Track> hats = new ArrayList<>();
+    for (MarkerTracker.Track t : present) if (t.type == BlockType.HAT) hats.add(t);
     hats.sort((a, b) -> v(a) != v(b) ? Float.compare(v(a), v(b)) : Float.compare(u(a), u(b)));
 
-    List<Track> chain = new ArrayList<>();
+    List<MarkerTracker.Track> chain = new ArrayList<>();
     if (!hats.isEmpty()) {
-      Track hat = hats.get(0);
+      MarkerTracker.Track hat = hats.get(0);
       chain.add(hat);
-      Track cur = hat;
+      MarkerTracker.Track cur = hat;
       while (true) {
-        Track best = null;
-        for (Track t : present) {
+        MarkerTracker.Track best = null;
+        for (MarkerTracker.Track t : present) {
           if (chain.contains(t)) continue;
           float du = u(t) - u(cur);
           if (du <= 0 || du > cfg.maxGap) continue;
@@ -142,17 +87,16 @@ public class ProgramParser {
     }
     List<String> looseReasons = new ArrayList<>();
     if (!chain.isEmpty()) {
-      Track hat = chain.get(0);
-      for (Track t : present) {
+      MarkerTracker.Track hat = chain.get(0);
+      for (MarkerTracker.Track t : present) {
         if (!chain.contains(t)) looseReasons.add(looseReason(t, hat, chain));
       }
     }
 
     List<ProgramBlock> pbs = new ArrayList<>();
-    for (Track t : chain) pbs.add(new ProgramBlock(t.fid, t.type, catalog.labelFor(t.fid), t.x, t.y));
+    for (MarkerTracker.Track t : chain) pbs.add(new ProgramBlock(t.fid, t.type, catalog.labelFor(t.fid), t.x, t.y));
     Program candidate = new Program(pbs);
 
-    // 5. Commit when stable.
     String key = candidate.key();
     if (!key.equals(pendingKey)) {
       pendingKey = key;
@@ -170,8 +114,8 @@ public class ProgramParser {
                            present.size() - chain.size(), present.size(), appearing, missing, looseReasons);
   }
 
-  /** Why a joined block is not part of the hat's stack, e.g. "\"if center is free, play center\" (id 3): 0.15 sideways from the hat (limit 0.12)". */
-  private String looseReason(Track t, Track hat, List<Track> chain) {
+  /** Why a joined block is not part of the hat's stack, e.g. "\"if center is free, play center\" (id 8): 0.15 sideways from the hat (limit 0.12)". */
+  private String looseReason(MarkerTracker.Track t, MarkerTracker.Track hat, List<MarkerTracker.Track> chain) {
     String name = t.type == BlockType.UNKNOWN
         ? catalog.labelFor(t.fid) + ": "
         : "\"" + catalog.labelFor(t.fid) + "\" (id " + t.fid + "): ";
@@ -182,40 +126,18 @@ public class ProgramParser {
       return name + String.format("%.2f sideways from the hat (limit %.2f)", side, cfg.crossTolerance);
     }
     float prevU = u(hat);
-    for (Track c : chain) if (u(c) < u(t)) prevU = Math.max(prevU, u(c));
+    for (MarkerTracker.Track c : chain) if (u(c) < u(t)) prevU = Math.max(prevU, u(c));
     return name + String.format("gap of %.2f after the block above it (limit %.2f)", u(t) - prevU, cfg.maxGap);
   }
 
-  private void match(List<Marker> dets, long now) {
-    List<Pair> pairs = new ArrayList<>();
-    for (int i = 0; i < dets.size(); i++) {
-      Marker m = dets.get(i);
-      for (Track t : tracks) {
-        if (t.fid != m.id) continue;
-        float dx = t.x - m.x, dy = t.y - m.y;
-        pairs.add(new Pair(i, t, dx * dx + dy * dy));
-      }
-    }
-    pairs.sort((a, b) -> Float.compare(a.dist, b.dist));
-    boolean[] used = new boolean[dets.size()];
-    for (Pair p : pairs) {
-      if (used[p.det] || p.track.seenNow) continue;
-      p.track.update(dets.get(p.det), now);
-      used[p.det] = true;
-    }
-    for (int i = 0; i < dets.size(); i++) {
-      if (!used[i]) tracks.add(new Track(dets.get(i), catalog.typeOf(dets.get(i).id), now));
-    }
-  }
-
   /** Position along the reading direction (increases from first block to last). */
-  private float u(Track t) {
+  private float u(MarkerTracker.Track t) {
     float a = cfg.horizontal ? t.x : t.y;
     return cfg.flip ? 1f - a : a;
   }
 
   /** Position across the reading direction. */
-  private float v(Track t) {
+  private float v(MarkerTracker.Track t) {
     return cfg.horizontal ? t.y : t.x;
   }
 }
