@@ -83,7 +83,7 @@ void drawTuioMarkers(List<Marker> markers) {
     if (catalog.isXPiece(m.id)) drawPieceAt(m.x, m.y, boardArea.squareAt(m.x, m.y) > 0 ? 255 : 90);
   }
   for (Marker m : markers) {
-    if (!catalog.isXPiece(m.id)) drawBlockAt(m.x, m.y, m.id, cfg.inArea(m.x, m.y) ? 255 : 80, "");
+    if (!catalog.isXPiece(m.id)) drawBlockAt(m.x, m.y, m.id, cfg.inArea(m.x, m.y) ? 255 : 80);
   }
 }
 

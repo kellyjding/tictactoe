@@ -12,7 +12,6 @@ import java.util.*;
 // Layout (pixels)
 final int CAM_X = 20, CAM_Y = 50, CAM_W = 560;
 int CAM_H = 315;                                // from cameraWidth/cameraHeight in settings.json
-final int BLOCK_PX_W = 174, BLOCK_PX_H = 46;    // a block drawn in the camera view
 final int PIECE_PX = 34;                        // an X piece drawn in the camera view
 final int BOARD_X = 620, BOARD_Y = 50, CELL = 110;
 final int PROG_X = 990, PROG_Y = 50, PROG_W = 390;
@@ -60,7 +59,7 @@ void setup() {
   size(1400, 800);
   pixelDensity(displayDensity());
   uiFont = createFont("SansSerif", 13);
-  blockFont = createFont(pickFont(new String[] {"HelveticaNeue-Bold", "Helvetica-Bold", "Arial-BoldMT", "Arial Bold"}), 12);
+  blockFont = createFont(pickFont(new String[] {"HelveticaNeue-Bold", "Helvetica-Bold", "Arial-BoldMT", "Arial Bold"}), 15);
   textFont(uiFont);
   loadConfig();
   CAM_H = round(CAM_W * cameraHeight / cameraWidth);

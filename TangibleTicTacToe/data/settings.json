@@ -19,6 +19,6 @@
   "stableMs": 500,
   "randomSeed": 1,
   "fieldWidthMm": 400,
-  "cameraWidth": 1280,
-  "cameraHeight": 720
+  "cameraWidth": 960,
+  "cameraHeight": 540
 }

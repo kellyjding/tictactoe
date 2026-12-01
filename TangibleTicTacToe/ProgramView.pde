@@ -7,7 +7,7 @@ void drawProgramPanel() {
   text("Program", PROG_X, PROG_Y - 8);
 
   Program p = result.committed;
-  float y = PROG_Y + 20;  // room for the hat's rounded cap
+  float y = PROG_Y;
   if (!p.hasHat) {
     stroke(220, 170, 160);
     strokeWeight(1);
@@ -21,26 +21,43 @@ void drawProgramPanel() {
     y = PROG_Y + 80;
   }
 
-  float bx = PROG_X + 22, bw = 290, bh = 46;
+  // Lay the script out like Scratch: blocks snapped together, scaled to fit the panel.
+  ArrayList<BlockShape> shapes = new ArrayList<BlockShape>();
+  float total = 12 + 6, maxW = 0;  // hat cap + last tab
+  for (ProgramBlock b : p.blocks) {
+    BlockShape sh = shapeFor(b.type, b.label);
+    shapes.add(sh);
+    total += sh.h;
+    maxW = max(maxW, sh.w);
+  }
+  int reasonsRoom = result.looseReasons.isEmpty() ? 30 : 40 + 48 * min(3, result.looseReasons.size());
+  float availH = height - 40 - reasonsRoom - PROG_Y;
+  float sc = 0.85;
+  if (total > 0) sc = min(sc, availH / total);
+  if (maxW > 0) sc = min(sc, (PROG_W - 82) / maxW);
+
+  float bx = PROG_X + 20, notesX = PROG_X + PROG_W - 56;
   int fired = firedIndex();
+  if (!shapes.isEmpty()) y += 12 * sc + 2;
   for (int i = 0; i < p.blocks.size(); i++) {
     ProgramBlock b = p.blocks.get(i);
+    BlockShape sh = shapes.get(i);
     boolean faded = b.unreachable || b.extraHat;
-    drawScratchBlock(bx, y, bw, bh, b.type, b.label, faded ? 90 : 255, i == fired, 13);
+    drawBlock(sh, bx, y, sc, faded ? 100 : 255, i == fired);
 
+    float rowMid = y + min(sh.h, 52) * sc / 2;  // middle of the top bar
     fill(150);
     textAlign(LEFT, CENTER);
     textSize(11);
-    if (i > 0) text(i, PROG_X + 4, y + bh / 2);
-    float nx = bx + bw + 8;
+    if (i > 0) text(i, PROG_X + 2, rowMid);
     textAlign(LEFT, TOP);
-    text("id " + b.fid, nx, y + 6);
+    text("id " + b.fid, notesX, rowMid - 14);
     String note = b.unreachable ? "unreachable" : b.extraHat ? "extra hat" : i == fired ? "fired" : "";
     fill(i == fired ? color(30, 120, 50) : color(150, 90, 40));
-    text(note, nx, y + 22);
-    y += bh;
+    text(note, notesX, rowMid + 1);
+    y += sh.h * sc;
   }
-  y += 16;
+  y += 18;
 
   if (!result.looseReasons.isEmpty()) {
     fill(150, 90, 40);

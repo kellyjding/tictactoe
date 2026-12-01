@@ -1,7 +1,7 @@
 // Camera view: board grid (X pieces), program area (blocks), and the simulated tray.
 
 int trayY() { return CAM_Y + CAM_H + 24; }  // the tray sits below the camera view, so items there are "not seen"
-final int TRAY_H = 228;
+final int TRAY_H = 320;
 
 void setupSimCards() {
   BlockType[] order = {BlockType.HAT, BlockType.WIN, BlockType.BLOCK, BlockType.CENTER,
@@ -16,13 +16,13 @@ void setupSimCards() {
   addTrayBlock(unknownId, slot);
   List<Integer> pieces = catalog.xPieceIds();
   for (int i = 0; i < pieces.size(); i++) {
-    sim.addCard(pieces.get(i), toNormX(CAM_X + 30 + i * 50), toNormY(trayY() + 34 + 3 * 56));
+    sim.addCard(pieces.get(i), toNormX(CAM_X + 30 + i * 50), toNormY(trayY() + 296));
   }
 }
 
 void addTrayBlock(int id, int slot) {
-  float px = CAM_X + 93 + (slot % 3) * 187;
-  float py = trayY() + 34 + (slot / 3) * 56;
+  float px = CAM_X + 140 + (slot % 2) * 280;
+  float py = trayY() + 40 + (slot / 2) * 64;
   sim.addCard(id, toNormX(px), toNormY(py));
 }
 
@@ -35,8 +35,13 @@ SimulatedBlockSource.Card simCardAt(float mx, float my) {
   for (int i = cs.size() - 1; i >= 0; i--) {
     SimulatedBlockSource.Card c = cs.get(i);
     boolean piece = catalog.isXPiece(c.id);
-    float hw = piece ? PIECE_PX / 2 : BLOCK_PX_W / 2, hh = piece ? PIECE_PX / 2 : BLOCK_PX_H / 2;
-    if (abs(mx - camPX(c.x)) <= hw && abs(my - camPY(c.y)) <= hh) return c;
+    BlockShape b = piece ? null : shapeForId(c.id);
+    if (piece) {
+      if (abs(mx - camPX(c.x)) <= PIECE_PX / 2 && abs(my - camPY(c.y)) <= PIECE_PX / 2) return c;
+    } else {
+      float left = blockLeftPX(c.x);
+      if (mx >= left && mx <= left + b.w * CAM_BLOCK_SCALE && abs(my - camPY(c.y)) <= b.h * CAM_BLOCK_SCALE / 2) return c;
+    }
   }
   return null;
 }
@@ -134,9 +139,22 @@ void drawStackGuide(float ax0, float ay0, float ax1, float ay1) {
 }
 
 /** A block centered on a marker position (normalized coordinates). */
-void drawBlockAt(float nx, float ny, int id, float alpha, String suffix) {
-  drawScratchBlock(camPX(nx) - BLOCK_PX_W / 2, camPY(ny) - BLOCK_PX_H / 2, BLOCK_PX_W, BLOCK_PX_H,
-                   catalog.typeOf(id), catalog.labelFor(id) + suffix, alpha, false, 11);
+void drawBlockAt(float nx, float ny, int id, float alpha) {
+  BlockShape b = shapeForId(id);
+  float s = CAM_BLOCK_SCALE;
+  drawBlock(b, blockLeftPX(nx), camPY(ny) - b.h * s / 2, s, alpha, false);
+}
+
+/** Blocks are left-aligned: the left edge sits a little left of the marker, so a stack of
+ *  blocks with different widths lines up on the left like a Scratch script. */
+final float BLOCK_ANCHOR_PX = 20;
+
+float blockLeftPX(float nx) {
+  return camPX(nx) - BLOCK_ANCHOR_PX;
+}
+
+float blockRightPX(float nx, int id) {
+  return blockLeftPX(nx) + shapeForId(id).w * CAM_BLOCK_SCALE;
 }
 
 /** An X game piece centered on a marker position. */
@@ -155,13 +173,13 @@ void drawPieceAt(float nx, float ny, float alpha) {
 
 void drawCard(SimulatedBlockSource.Card c) {
   if (catalog.isXPiece(c.id)) drawPieceAt(c.x, c.y, c.hidden ? 80 : 255);
-  else drawBlockAt(c.x, c.y, c.id, c.hidden ? 80 : 255, c.hidden ? " (hidden)" : "");
+  else drawBlockAt(c.x, c.y, c.id, c.hidden ? 80 : 255);
 }
 
 /** Per-marker state: green = counted, orange = appearing, grey = missing (held). */
 void drawTrackDots() {
   noStroke();
-  for (MarkerTracker.Track t : parser.tracks()) trackDot(t, camPX(t.x) + BLOCK_PX_W / 2 + 8, camPY(t.y));
+  for (MarkerTracker.Track t : parser.tracks()) trackDot(t, blockRightPX(t.x, t.fid) + 8, camPY(t.y));
   for (MarkerTracker.Track t : boardReader.tracks()) trackDot(t, camPX(t.x) + PIECE_PX / 2 + 6, camPY(t.y) - PIECE_PX / 2);
 }
 
@@ -179,7 +197,7 @@ void drawOrderBadges() {
   textAlign(CENTER, CENTER);
   for (int i = 0; i < blocks.size(); i++) {
     ProgramBlock b = blocks.get(i);
-    float bx = camPX(b.x) - BLOCK_PX_W / 2 - 10, by = camPY(b.y);
+    float bx = blockLeftPX(b.x) - 10, by = camPY(b.y);
     stroke(255);
     strokeWeight(1);
     fill(40);
