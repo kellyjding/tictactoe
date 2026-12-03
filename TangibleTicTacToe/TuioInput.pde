@@ -104,7 +104,7 @@ void drawTuioHelp(List<Marker> markers) {
   fill(70);
   textSize(12);
   textLeading(17);
-  text("Play X by putting an X piece on the board grid, one per turn.\n"
+  text("Play X by putting an X piece on the board grid, then press Lock in move.\n"
      + "Build the program in the blue area, one block below the other under the hat.\n"
      + "Faded items are off the grid / outside the program area and are ignored.\n"
      + "Grid doesn't line up? Put X pieces on squares 1 and 9 and press Calibrate board.\n"

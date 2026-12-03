@@ -1,0 +1,7 @@
+{
+  "_comment": "Written by the Calibrate board button: outer corners of the 3x3 grid (square 1 corner = x0,y0; square 9 corner = x1,y1), normalized camera coordinates.",
+  "y0": 0.13719892501831055,
+  "x0": -0.012227743864059448,
+  "y1": 0.7567647695541382,
+  "x1": 0.49563390016555786
+}

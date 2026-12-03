@@ -19,8 +19,10 @@ final int BTN_H = 28;
 final int RESET_W = 110, RESET_X = BOARD_X + 3 * CELL - RESET_W, RESET_Y = BOARD_Y - 36;
 final int CALIB_W = 140, CALIB_X = CAM_X + CAM_W - CALIB_W, CALIB_Y = CAM_Y - 36;
 
+// Lock in move: under the game board. The robot only plays when you press it.
+final int LOCK_X = BOARD_X, LOCK_Y = BOARD_Y + 3 * CELL + 12, LOCK_W = 3 * CELL, LOCK_H = 40;
+
 final char HUMAN = Match.HUMAN, ROBOT = Match.ROBOT;
-final int ROBOT_DELAY_MS = 700;  // pause before the robot moves, so you can see it happen
 
 BlockCatalog catalog;
 ParserConfig cfg;
@@ -47,7 +49,6 @@ String proposalKey = "";
 BotTrace lastRobotMove;     // why the robot made its last move
 String lastRobotProgram = "";
 int lastBotSquare = -1;
-int robotDueAt = -1;
 
 PFont uiFont, blockFont;
 ArrayList<String> configErrors = new ArrayList<String>();
@@ -81,7 +82,6 @@ void draw() {
   match.setXSquares(boardReading.committed);
   game = match.game();
   updateProposal();
-  runRobot();
 
   drawCameraPanel();
   drawBoard();
@@ -102,20 +102,33 @@ boolean robotsTurn() {
   return match.state() == Match.State.ROBOT_TURN;
 }
 
-/** After you place an X, the robot plays once its program gives it a move. */
-void runRobot() {
-  if (!robotsTurn()) {
-    robotDueAt = -1;
+/** Why Lock in move can't be pressed right now, or null if it can. Until you press it you
+ *  can move your X (or the blocks) around and watch where the robot would answer. */
+String lockBlocker() {
+  if (!robotsTurn()) return match.state() == Match.State.YOUR_TURN ? "Place an X first" : "Fix the board first";
+  if (!boardReading.stable) return "Reading the board...";
+  if (!result.stable) return "Reading the program...";
+  if (!proposal.moved()) return "The robot has no move";
+  return null;
+}
+
+/** Lock in move: your X counts, and the robot plays the move it was showing. */
+void lockInMove() {
+  String why = lockBlocker();
+  if (why != null) {
+    flash("Can't lock in yet: " + why.toLowerCase());
     return;
   }
-  if (robotDueAt < 0) robotDueAt = millis() + ROBOT_DELAY_MS;
-  if (millis() < robotDueAt || !proposal.moved()) return;  // no move: wait until the program allows one
   match.robotPlays(proposal.square);
   game = match.game();
   lastBotSquare = proposal.square;
   lastRobotMove = proposal;
   lastRobotProgram = result.committed.key();
-  robotDueAt = -1;
+}
+
+/** The square the robot would play if you locked in now, or -1. */
+int previewSquare() {
+  return robotsTurn() && proposal != null && proposal.moved() ? proposal.square : -1;
 }
 
 /** The trace to show: the pending decision on the robot's turn, otherwise its last move. */
@@ -135,7 +148,6 @@ void resetGame() {
   game = match.game();
   lastBotSquare = -1;
   lastRobotMove = null;
-  robotDueAt = -1;
 }
 
 /** Fit the grid to two X pieces placed in the middle of squares 1 and 9, then save it. */
@@ -280,10 +292,12 @@ boolean over(int x, int y, int w, int h) {
 }
 boolean overReset() { return over(RESET_X, RESET_Y, RESET_W, BTN_H); }
 boolean overCalibrate() { return over(CALIB_X, CALIB_Y, CALIB_W, BTN_H); }
+boolean overLock() { return over(LOCK_X, LOCK_Y, LOCK_W, LOCK_H); }
 
 void mousePressed() {
   if (overReset()) { resetGame(); return; }
   if (overCalibrate()) { calibrateBoard(); return; }
+  if (overLock()) { lockInMove(); return; }
   if (source != sim) return;
   SimulatedBlockSource.Card c = simCardAt(mouseX, mouseY);
   if (c == null) return;

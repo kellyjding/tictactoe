@@ -28,6 +28,16 @@ void drawBoard() {
       textSize(64);
       textAlign(CENTER, CENTER);
       text(shown, x + CELL / 2, y + CELL / 2 - 6);
+    } else if (sq == previewSquare()) {
+      // where the robot would answer if you locked in now
+      fill(200, 60, 40, 75);
+      textSize(64);
+      textAlign(CENTER, CENTER);
+      text(ROBOT, x + CELL / 2, y + CELL / 2 - 6);
+      fill(200, 60, 40, 150);
+      textSize(11);
+      textAlign(CENTER, BOTTOM);
+      text("robot's plan", x + CELL / 2, y + CELL - 5);
     }
   }
   int[] line = game.winningLine();
@@ -37,15 +47,19 @@ void drawBoard() {
     line(cellCX(line[0]), cellCY(line[0]), cellCX(line[2]), cellCY(line[2]));
   }
 
+  drawLockButton();
+
   // Whose turn, what's wrong, and why the robot did what it did
-  float y = BOARD_Y + 3 * CELL + 20;
+  float y = LOCK_Y + LOCK_H + 14;
   float w = PROG_X - BOARD_X - 30;
   Match.State st = match.state();
   String headline;
   color hc;
   if (st == Match.State.ROBOT_TURN) {
-    headline = proposal.moved() ? "Robot is thinking..." : "The robot can't move yet";
-    hc = proposal.moved() ? color(60) : color(180, 60, 40);
+    headline = proposal.moved()
+      ? "The robot would play square " + proposal.square + ". Move your X to try other squares, then press Lock in move."
+      : "The robot can't move yet";
+    hc = proposal.moved() ? color(20) : color(180, 60, 40);
   } else {
     headline = match.message();
     boolean bad = st == Match.State.TOO_MANY_X || st == Match.State.X_MISSING || st == Match.State.CONFLICT;
@@ -74,7 +88,7 @@ void drawBoard() {
   if (t == null) return;
   y += 4;
   fill(110);
-  text(st == Match.State.ROBOT_TURN ? "Robot:" : "Robot's last move:", BOARD_X, y);
+  text(st == Match.State.ROBOT_TURN ? "Robot's plan:" : "Robot's last move:", BOARD_X, y);
   y += 18;
   fill(40);
   textSize(13);
@@ -93,3 +107,18 @@ void drawBoard() {
 
 float cellCX(int sq) { return BOARD_X + ((sq - 1) % 3) * CELL + CELL / 2; }
 float cellCY(int sq) { return BOARD_Y + ((sq - 1) / 3) * CELL + CELL / 2; }
+
+/** Big button under the board: green when your move can be locked in, grey (with the reason) when not. */
+void drawLockButton() {
+  String why = lockBlocker();
+  boolean on = why == null;
+  boolean hover = on && overLock();
+  strokeWeight(1);
+  stroke(on ? color(30, 120, 55) : color(185));
+  fill(on ? (hover ? color(45, 150, 70) : color(55, 165, 80)) : color(232));
+  rect(LOCK_X, LOCK_Y, LOCK_W, LOCK_H, 8);
+  fill(on ? color(255) : color(140));
+  textAlign(CENTER, CENTER);
+  textSize(15);
+  text(on ? "Lock in move" : "Lock in move  (" + why + ")", LOCK_X + LOCK_W / 2, LOCK_Y + LOCK_H / 2 - 1);
+}

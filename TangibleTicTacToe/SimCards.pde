@@ -66,13 +66,17 @@ void drawCameraPanel() {
   rect(ax0, ay0, ax1 - ax0, ay1 - ay0);
   fill(90, 120, 180);
   textSize(11);
-  textAlign(LEFT, TOP);
-  text("program area", ax0 + 4, ay0 + 3);
+  textAlign(RIGHT, TOP);  // top-right, so a large board on the left can't cover it
+  text("program area", ax1 - 4, ay0 + 3);
 
+  // Everything seen by the camera is clipped to the camera view, so a board calibrated
+  // right up to (or past) the picture's edge doesn't spill over the rest of the window.
+  clip(CAM_X, CAM_Y, CAM_W, CAM_H);
   drawBoardGrid();
   drawStackGuide(ax0, ay0, ax1, ay1);
 
   if (source == sim) {
+    noClip();  // the simulated tray is outside the camera view
     noStroke();
     fill(232);
     rect(CAM_X, trayY(), CAM_W, TRAY_H, 6);
@@ -86,6 +90,11 @@ void drawCameraPanel() {
   }
   drawTrackDots();
   drawOrderBadges();
+  noClip();
+  stroke(150);
+  strokeWeight(1);
+  noFill();
+  rect(CAM_X, CAM_Y, CAM_W, CAM_H);
   if (source == sim) drawHelp();
   else drawTuioHelp(markers);
 }
@@ -107,9 +116,10 @@ void drawBoardGrid() {
     textSize(10);
     textAlign(LEFT, TOP);
     text(sq, min(cx0, cx1) + 3, min(cy0, cy1) + 2);
-    if (hasO) {
+    boolean planned = sq == previewSquare();
+    if (hasO || planned) {
       noFill();
-      stroke(200, 60, 40, 170);
+      stroke(200, 60, 40, planned ? 70 : 170);
       strokeWeight(3);
       float d = min(abs(cx1 - cx0), abs(cy1 - cy0)) * 0.55;
       ellipse((cx0 + cx1) / 2, (cy0 + cy1) / 2, d, d);
@@ -117,8 +127,14 @@ void drawBoardGrid() {
   }
   fill(120);
   textSize(11);
-  textAlign(LEFT, BOTTOM);
-  text("board", camPX(min(b.x0, b.x1)), camPY(min(b.y0, b.y1)) - 2);
+  float labelY = camPY(min(b.y0, b.y1)) - 2;
+  if (labelY < CAM_Y + 14) {
+    textAlign(LEFT, BOTTOM);
+    text("board", camPX(min(b.x0, b.x1)) + 3, camPY(max(b.y0, b.y1)) - 3);
+  } else {
+    textAlign(LEFT, BOTTOM);
+    text("board", camPX(min(b.x0, b.x1)), labelY);
+  }
 }
 
 /** Shaded band showing where the next blocks must sit to join the hat's stack. */
@@ -224,7 +240,7 @@ void drawHelp() {
   textSize(12);
   textAlign(LEFT, TOP);
   textLeading(17);
-  text("Drag X pieces onto the board grid (one per turn) and blocks into the blue program area.\n"
+  text("Drag an X piece onto the board grid, then press Lock in move. Blocks go in the blue program area.\n"
      + "Right-click a block or piece: hide it (dropout).   Hold H: cover everything.   C: all back to the tray.",
        CAM_X, y);
 }

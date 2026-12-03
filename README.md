@@ -39,11 +39,13 @@ the right (the right half of the picture, `programArea` in `data/settings.json`)
 
 (Change them in `data/blocks.json`; each ID may be used once.)
 
-- Put an X piece on a square. About 1 s later the robot answers with an O, chosen by the
+- Put an X piece on a square. A faded O shows where the robot would answer ("robot's plan").
+  Slide your X to other squares, or change the blocks, and the plan updates. When you're
+  happy, press **Lock in move**: your X counts and the robot plays its O, chosen by the
   block program. O moves are shown on screen only (and as red circles on the camera view's
   grid); put any token on the real square if you like.
-- If the program gives the robot no move (no hat, or no block applies), it waits and says
-  why; change the stack and it moves.
+- If the program gives the robot no move (no hat, or no block applies), Lock in move stays
+  grey and says why; change the stack and the plan appears.
 - The block that decided the robot's move glows yellow in the program panel.
 - The screen tells you if something is off: two Xs placed in one turn, an X missing, an X on
   top of an O, or two X pieces in one square.
