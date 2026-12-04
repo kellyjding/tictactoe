@@ -1,5 +1,5 @@
 {
-  "_comment": "Coordinates are normalized camera coordinates (0..1, origin top-left). Times in ms. The board grid position lives in board.json (written by the Calibrate board button). cameraWidth/Height: reacTIVision's capture size, used to draw the camera view in the right shape. sound: start with Max's voice and sound effects on (the Mute button toggles). maxVoice: a macOS voice name for Max (list them with: say -v '?'), or \"\" for the system voice.",
+  "_comment": "Coordinates are normalized camera coordinates (0..1, origin top-left). Times in ms. The board grid position lives in board.json (written by the Calibrate board button). cameraWidth/Height: reacTIVision's capture size, used to draw the camera view in the right shape. sound: start with sound effects on (the Mute button toggles).",
   "source": "tuio",
   "tuioPort": 3333,
   "mirrorX": false,
@@ -21,6 +21,5 @@
   "fieldWidthMm": 400,
   "cameraWidth": 1920,
   "cameraHeight": 1440,
-  "sound": true,
-  "maxVoice": "Junior"
+  "sound": true
 }

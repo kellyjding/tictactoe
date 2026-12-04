@@ -50,8 +50,8 @@ the right (the right half of the picture, `programArea` in `data/settings.json`)
 - The screen tells you if something is off: two Xs placed in one turn, an X missing, an X on
   top of an O, or two X pieces in one square.
 - **Reset board** starts a new game: take the X pieces off the board and press it.
-- Max reads its speech bubble aloud (macOS voice, set `maxVoice` in `data/settings.json`) and the game
-  plays short beeps when you lock in, when the board goes wrong and when the game ends. **Mute** turns it off.
+- The game plays short beeps when Max's plan changes, when you lock in, when the board goes wrong
+  and when the game ends. **Mute** turns them off.
 
 ### Calibrate the board
 

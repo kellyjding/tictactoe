@@ -1,54 +1,12 @@
-// Max's voice and the game's sound effects. No libraries: the voice is macOS's built-in
-// "say" command, and the effects are tones made with Java's own javax.sound.
-// The voice name is "maxVoice" in data/settings.json ("" = the system voice).
-// If speech or audio isn't available, the game just stays quiet.
+// The game's sound effects: short tones made with Java's own javax.sound (no libraries).
+// If audio isn't available, the game just stays quiet.
 
 import javax.sound.sampled.*;
 
 boolean soundOn = true;
-String maxVoice = "Junior";
-final int SPEAK_AFTER_MS = 900;  // Max waits until its line has settled (you may still be moving your X)
-
-String heardText = "", spokenText = "";
-int heardAt = 0;
-Process sayProcess = null;
-
-/** Called every frame with what Max's bubble says; speaks it once it has stayed the same for a moment. */
-void maxHears(String text) {
-  int now = millis();
-  if (!text.equals(heardText)) {
-    heardText = text;
-    heardAt = now;
-  }
-  if (soundOn && !heardText.equals(spokenText) && now - heardAt >= SPEAK_AFTER_MS) {
-    spokenText = heardText;
-    speak(heardText);
-  }
-}
-
-void speak(String text) {
-  stopSpeaking();
-  String clean = text.replace("→", "").replace("\"", "");
-  try {
-    ArrayList<String> cmd = new ArrayList<String>();
-    cmd.add("say");
-    if (maxVoice != null && !maxVoice.isEmpty()) { cmd.add("-v"); cmd.add(maxVoice); }
-    cmd.add(clean);
-    sayProcess = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-  } catch (Exception e) {
-    sayProcess = null;  // no "say" on this computer: stay quiet
-  }
-}
-
-void stopSpeaking() {
-  if (sayProcess != null) sayProcess.destroy();
-  sayProcess = null;
-}
 
 void toggleSound() {
   soundOn = !soundOn;
-  if (!soundOn) stopSpeaking();
-  else spokenText = "";  // say the current line again
 }
 
 // ---------------------------------------------------------------- effects

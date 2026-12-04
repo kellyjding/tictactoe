@@ -238,7 +238,6 @@ void loadConfig() {
     cameraHeight = s.getFloat("cameraHeight", cameraHeight);
     tuioPort = s.getInt("tuioPort", tuioPort);
     soundOn = s.getBoolean("sound", soundOn);
-    maxVoice = s.getString("maxVoice", maxVoice);
     startWithTuio = !s.getString("source", "tuio").equalsIgnoreCase("simulated");
     cameraTransform.mirrorX = s.getBoolean("mirrorX", false);
     cameraTransform.mirrorY = s.getBoolean("mirrorY", false);

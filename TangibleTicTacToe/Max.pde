@@ -11,26 +11,24 @@ void drawMax(float top) {
   Match.State st = match.state();
   if (!boardReading.problems.isEmpty()) {
     mood = WORRIED;
-    say = "Hmm, I see " + boardReading.problems.get(0) + ". Take one off.";
+    say = "I see " + boardReading.problems.get(0) + "!";
   } else if (st == Match.State.TOO_MANY_X || st == Match.State.X_MISSING || st == Match.State.CONFLICT) {
     mood = WORRIED;
     say = match.message();
   } else if (st == Match.State.OVER) {
     char w = game.winner();
-    if (w == ROBOT) say = "I win! Can you change my rules so I win faster?";
-    else if (w == HUMAN) { mood = SAD; say = "You beat me! Can you teach me better rules?"; }
-    else say = "It's a draw! Nobody wins.";
-    say += " Clear the board and press Reset board to play again.";
+    if (w == ROBOT) say = "I win!";
+    else if (w == HUMAN) { mood = SAD; say = "You beat me! Teach me better rules?"; }
+    else say = "It's a draw!";
+    say += " Clear the board and press Reset.";
   } else if (st == Match.State.ROBOT_TURN) {
     if (!result.committed.hasHat || !proposal.moved()) mood = THINKING;
     say = MaxSays.plan(proposal);
   } else if (lastRobotMove != null) {
     say = MaxSays.played(lastRobotMove) + " Your turn!";
   } else {
-    say = "Hi, I'm Max! I play O. Put an X on the board to start.";
+    say = "Hi, I'm Max! Place an X to start.";
   }
-
-  maxHears(say);
 
   // Max on the left, speech bubble to its right
   float cx = BOARD_X + 36;
@@ -38,7 +36,7 @@ void drawMax(float top) {
   float bx = BOARD_X + 92, bw = PROG_X - 30 - bx;
   textSize(15);
   ArrayList<String> lines = wrapLines(say, bw - 24);
-  float bh = max(56, lines.size() * 20 + 20);
+  float bh = max(48, lines.size() * 20 + 20);
   stroke(MAX_LINE);
   strokeWeight(1.5);
   fill(255);
@@ -51,7 +49,7 @@ void drawMax(float top) {
   line(bx - 13, top + 26, bx, top + 22);
   fill(mood == WORRIED ? color(170, 55, 35) : color(25));
   textAlign(LEFT, TOP);
-  for (int i = 0; i < lines.size(); i++) text(lines.get(i), bx + 12, top + 10 + i * 20);
+  for (int i = 0; i < lines.size(); i++) text(lines.get(i), bx + 12, top + (bh - lines.size() * 20) / 2 + i * 20);
 
   drawMaxChecklist(top + max(bh, 112) + 16);
 }
