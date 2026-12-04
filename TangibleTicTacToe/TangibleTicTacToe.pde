@@ -82,6 +82,7 @@ void draw() {
   match.setXSquares(boardReading.committed);
   game = match.game();
   updateProposal();
+  updateSounds();
 
   drawCameraPanel();
   drawBoard();
@@ -124,6 +125,7 @@ void lockInMove() {
   lastBotSquare = proposal.square;
   lastRobotMove = proposal;
   lastRobotProgram = result.committed.key();
+  playTones(SND_PLACE);
 }
 
 /** The square the robot would play if you locked in now, or -1. */
@@ -235,6 +237,8 @@ void loadConfig() {
     cameraWidth = s.getFloat("cameraWidth", cameraWidth);
     cameraHeight = s.getFloat("cameraHeight", cameraHeight);
     tuioPort = s.getInt("tuioPort", tuioPort);
+    soundOn = s.getBoolean("sound", soundOn);
+    maxVoice = s.getString("maxVoice", maxVoice);
     startWithTuio = !s.getString("source", "tuio").equalsIgnoreCase("simulated");
     cameraTransform.mirrorX = s.getBoolean("mirrorX", false);
     cameraTransform.mirrorY = s.getBoolean("mirrorY", false);
@@ -296,6 +300,7 @@ boolean overLock() { return over(LOCK_X, LOCK_Y, LOCK_W, LOCK_H); }
 
 void mousePressed() {
   if (overReset()) { resetGame(); return; }
+  if (overSound()) { toggleSound(); return; }
   if (overCalibrate()) { calibrateBoard(); return; }
   if (overLock()) { lockInMove(); return; }
   if (source != sim) return;

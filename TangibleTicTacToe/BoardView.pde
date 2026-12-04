@@ -6,6 +6,7 @@ void drawBoard() {
   textSize(15);
   text("You are X, Max is O", BOARD_X, BOARD_Y - 8);
   drawButton(RESET_X, RESET_Y, RESET_W, "Reset board", overReset());
+  drawSoundButton();
 
   List<Integer> conflicts = match.conflicts();
   for (int sq = 1; sq <= 9; sq++) {

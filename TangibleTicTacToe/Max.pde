@@ -30,7 +30,9 @@ void drawMax(float top) {
     say = "Hi, I'm Max! I play O. Put an X on the board to start.";
   }
 
-  // Max on the left, speech bubble to his right
+  maxHears(say);
+
+  // Max on the left, speech bubble to its right
   float cx = BOARD_X + 36;
   drawMaxFigure(cx, top + 4, mood);
   float bx = BOARD_X + 92, bw = PROG_X - 30 - bx;
