@@ -87,27 +87,13 @@ void drawTuioMarkers(List<Marker> markers) {
   }
 }
 
+/** Only speaks up when reacTIVision isn't sending anything. */
 void drawTuioHelp(List<Marker> markers) {
-  float y = CAM_Y + CAM_H + 16;
   tuio.updateRate();
   String problem = tuio.problem();
+  if (problem == null) return;
+  fill(190, 40, 30);
   textAlign(LEFT, TOP);
   textSize(13);
-  if (problem != null) {
-    fill(190, 40, 30);
-    text(problem, CAM_X, y, CAM_W, 40);
-  } else {
-    fill(30, 120, 50);
-    text("receiving from reacTIVision: " + nf(tuio.fps, 0, 1) + " frames/s, " + markers.size() + " markers visible", CAM_X, y);
-  }
-  y += 44;
-  fill(70);
-  textSize(12);
-  textLeading(17);
-  text("Play X by putting an X piece on the board grid, then press Lock in move.\n"
-     + "Build the program in the blue area, one block below the other under the hat.\n"
-     + "Faded items are off the grid / outside the program area and are ignored.\n"
-     + "Grid doesn't line up? Put X pieces on squares 1 and 9 and press Calibrate board.\n"
-     + "Dots: green = counted, orange = appearing, grey = missing.",
-       CAM_X, y, CAM_W, 120);
+  text(problem, CAM_X, CAM_Y + CAM_H + 16, CAM_W, 40);
 }

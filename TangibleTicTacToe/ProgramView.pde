@@ -16,7 +16,7 @@ void drawProgramPanel() {
     fill(160, 50, 30);
     textSize(13);
     textAlign(LEFT, TOP);
-    text("No hat block. Put \"" + catalog.label(BlockType.HAT) + "\" at the top of the stack. The robot will not move.",
+    text("No hat block. Put \"" + catalog.label(BlockType.HAT) + "\" at the top of the stack. Max won't move.",
          PROG_X + 10, PROG_Y + 10, PROG_W - 20, 50);
     y = PROG_Y + 80;
   }
@@ -46,15 +46,12 @@ void drawProgramPanel() {
     drawBlock(sh, bx, y, sc, faded ? 100 : 255, i == fired);
 
     float rowMid = y + min(sh.h, 52) * sc / 2;  // middle of the top bar
-    fill(150);
+    String note = b.unreachable ? "never\nreached" : b.extraHat ? "extra hat" : i == fired ? "used" : "";
+    fill(i == fired ? color(30, 120, 50) : color(150, 90, 40));
     textAlign(LEFT, CENTER);
     textSize(11);
-    if (i > 0) text(i, PROG_X + 2, rowMid);
-    textAlign(LEFT, TOP);
-    text("id " + b.fid, notesX, rowMid - 14);
-    String note = b.unreachable ? "unreachable" : b.extraHat ? "extra hat" : i == fired ? "fired" : "";
-    fill(i == fired ? color(30, 120, 50) : color(150, 90, 40));
-    text(note, notesX, rowMid + 1);
+    textLeading(13);
+    text(note, notesX, rowMid);
     y += sh.h * sc;
   }
   y += 18;

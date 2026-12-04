@@ -108,7 +108,7 @@ String lockBlocker() {
   if (!robotsTurn()) return match.state() == Match.State.YOUR_TURN ? "Place an X first" : "Fix the board first";
   if (!boardReading.stable) return "Reading the board...";
   if (!result.stable) return "Reading the program...";
-  if (!proposal.moved()) return "The robot has no move";
+  if (!proposal.moved()) return "Max has no move";
   return null;
 }
 

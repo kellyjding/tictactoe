@@ -29,8 +29,8 @@ the right (the right half of the picture, `programArea` in `data/settings.json`)
 | Marker IDs | What they are |
 |---|---|
 | 0-4 | X pieces: you play by putting one on the board each turn |
-| 5 | on robot's turn (hat) |
-| 6 | if robot can win on next turn, play winning square |
+| 5 | on Max's turn (hat) |
+| 6 | if Max can win on next turn, play winning square |
 | 7 | if opponent can win on their next turn, play blocking square |
 | 8 | if center is free, play center |
 | 9 | if corner is free, play a random corner |
@@ -39,14 +39,14 @@ the right (the right half of the picture, `programArea` in `data/settings.json`)
 
 (Change them in `data/blocks.json`; each ID may be used once.)
 
-- Put an X piece on a square. A faded O shows where the robot would answer ("robot's plan").
+- Put an X piece on a square. A faded O shows where Max would answer ("Max's plan").
   Slide your X to other squares, or change the blocks, and the plan updates. When you're
-  happy, press **Lock in move**: your X counts and the robot plays its O, chosen by the
+  happy, press **Lock in move**: your X counts and Max plays its O, chosen by the
   block program. O moves are shown on screen only (and as red circles on the camera view's
   grid); put any token on the real square if you like.
-- If the program gives the robot no move (no hat, or no block applies), Lock in move stays
+- If the program gives Max no move (no hat, or no block applies), Lock in move stays
   grey and says why; change the stack and the plan appears.
-- The block that decided the robot's move glows yellow in the program panel.
+- The block that decided Max's move glows yellow in the program panel.
 - The screen tells you if something is off: two Xs placed in one turn, an X missing, an X on
   top of an O, or two X pieces in one square.
 - **Reset board** starts a new game: take the X pieces off the board and press it.

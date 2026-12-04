@@ -9,6 +9,10 @@ public class BotTrace {
   public BlockType firedType = null;
   public String summary = "";
   public final List<String> steps = new ArrayList<>();
+  /** The rule blocks checked, in order; the last one is the one that fired if there was a move. */
+  public final List<BlockType> checked = new ArrayList<>();
+  /** Opponent's winning squares when BLOCK fired (more than one means only one could be blocked). */
+  public int threats = 0;
 
   public boolean moved() {
     return square > 0;
@@ -21,6 +25,7 @@ public class BotTrace {
 
   void step(int index, BlockType type, String text) {
     steps.add("block " + index + ": " + text);
+    if (type != BlockType.HAT && type != BlockType.UNKNOWN) checked.add(type);
   }
 
   BotTrace fire(int index, BlockType type, int sq, String why) {

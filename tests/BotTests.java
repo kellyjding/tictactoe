@@ -100,5 +100,21 @@ public class BotTests {
       BotTrace t = Bot.decide(p, Game.fromString("OO./XX./X.."), 'O', new Random(3));
       TestRunner.eq(RANDOM, t.firedType, "RANDOM fires before unreachable WIN");
     });
-  }
+      TestRunner.test("Max explains its move in plain words", () -> {
+      BotTrace t = run("OO./XX./...", HAT, WIN, BLOCK);
+      TestRunner.eq("I'd play square 3 because it gets me three in a row!", MaxSays.plan(t), "win plan");
+      BotTrace b = run("O../XX./...", HAT, WIN, BLOCK);
+      TestRunner.eq(asList(WIN, BLOCK), b.checked, "checked WIN then BLOCK");
+      TestRunner.eq("I played square 6 because it stops you from getting three in a row.", MaxSays.played(b), "block");
+      BotTrace two = run("X.X/O../X..", HAT, BLOCK);
+      TestRunner.check(MaxSays.plan(two).contains("two ways to win"), MaxSays.plan(two));
+      BotTrace c = run(".../.X./...", HAT, CENTER, CORNER);
+      TestRunner.check(MaxSays.plan(c).contains("a corner is free"), MaxSays.plan(c));
+      BotTrace r = run(".../.X./...", HAT, CENTER, RANDOM);
+      TestRunner.check(MaxSays.played(r).contains("none of my other rules"), MaxSays.played(r));
+      TestRunner.check(MaxSays.plan(run(".../.../...", HAT)).contains("Give me some rules"), "hat alone");
+      TestRunner.check(MaxSays.plan(run(".../.../...", CENTER)).contains("on Max's turn"), "no hat");
+      TestRunner.check(MaxSays.plan(run(".../.X./...", HAT, CENTER)).contains("stuck"), "no rule applies");
+    });
+}
 }

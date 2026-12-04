@@ -1,7 +1,7 @@
 /** The seven block types, plus UNKNOWN for fiducial IDs that blocks.json does not map. */
 public enum BlockType {
-  HAT("HAT", "on robot's turn"),
-  WIN("WIN", "if robot can win on next turn, play winning square"),
+  HAT("HAT", "on Max's turn"),
+  WIN("WIN", "if Max can win on next turn, play winning square"),
   BLOCK("BLOCK", "if opponent can win on their next turn, play blocking square"),
   CENTER("CENTER", "if center is free, play center"),
   CORNER("CORNER", "if corner is free, play a random corner"),

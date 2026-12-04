@@ -50,7 +50,7 @@ void drawCameraPanel() {
   fill(30);
   textAlign(LEFT, BOTTOM);
   textSize(15);
-  text("Camera view (" + source.name() + ")", CAM_X, CAM_Y - 8);
+  text("Camera view", CAM_X, CAM_Y - 8);
   drawButton(CALIB_X, CALIB_Y, CALIB_W, "Calibrate board", overCalibrate());
 
   stroke(150);
@@ -83,7 +83,7 @@ void drawCameraPanel() {
     fill(110);
     textSize(11);
     textAlign(LEFT, BOTTOM);
-    text("tray (outside the camera) - drag blocks to the program area, X pieces onto the board", CAM_X, trayY() - 3);
+    text("tray (outside the camera)", CAM_X, trayY() - 3);
     for (SimulatedBlockSource.Card c : sim.cards()) drawCard(c);
   } else {
     drawTuioMarkers(markers);
@@ -124,16 +124,6 @@ void drawBoardGrid() {
       float d = min(abs(cx1 - cx0), abs(cy1 - cy0)) * 0.55;
       ellipse((cx0 + cx1) / 2, (cy0 + cy1) / 2, d, d);
     }
-  }
-  fill(120);
-  textSize(11);
-  float labelY = camPY(min(b.y0, b.y1)) - 2;
-  if (labelY < CAM_Y + 14) {
-    textAlign(LEFT, BOTTOM);
-    text("board", camPX(min(b.x0, b.x1)) + 3, camPY(max(b.y0, b.y1)) - 3);
-  } else {
-    textAlign(LEFT, BOTTOM);
-    text("board", camPX(min(b.x0, b.x1)), labelY);
   }
 }
 
@@ -240,7 +230,6 @@ void drawHelp() {
   textSize(12);
   textAlign(LEFT, TOP);
   textLeading(17);
-  text("Drag an X piece onto the board grid, then press Lock in move. Blocks go in the blue program area.\n"
-     + "Right-click a block or piece: hide it (dropout).   Hold H: cover everything.   C: all back to the tray.",
+  text("Right-click a block or piece: hide it (dropout).   Hold H: cover everything.   C: all back to the tray.",
        CAM_X, y);
 }

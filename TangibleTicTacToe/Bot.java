@@ -13,7 +13,7 @@ public class Bot {
   public static BotTrace decide(List<BlockType> program, Game game, char robot, Random rng) {
     BotTrace tr = new BotTrace();
     if (program.isEmpty() || program.get(0) != BlockType.HAT) {
-      return tr.noMove("no hat block (\"on robot's turn\" must be at the top of the stack)");
+      return tr.noMove("no hat block (\"on Max's turn\" must be at the top of the stack)");
     }
     char opp = Game.other(robot);
     if (game.winner() != Game.EMPTY) return tr.noMove("game over - " + game.winner() + " has won");
@@ -31,20 +31,21 @@ public class Bot {
         case WIN: {
           List<Integer> ws = game.winningMoves(robot);
           if (ws.isEmpty()) {
-            tr.step(i, t, "no - robot (" + robot + ") cannot complete a line");
+            tr.step(i, t, "no - Max can't get three in a row");
             break;
           }
-          return tr.fire(i, t, ws.get(0), "robot completes a line" + alsoText(ws));
+          return tr.fire(i, t, ws.get(0), "Max gets three in a row" + alsoText(ws));
         }
         case BLOCK: {
           List<Integer> threats = game.winningMoves(opp);
           if (threats.isEmpty()) {
-            tr.step(i, t, "no - opponent (" + opp + ") cannot win next turn");
+            tr.step(i, t, "no - you can't win next turn");
             break;
           }
           String why = threats.size() > 1
               ? "opponent threatens " + threats + "; can only block one"
               : "opponent would win there";
+          tr.threats = threats.size();
           return tr.fire(i, t, threats.get(0), why);
         }
         case CENTER:

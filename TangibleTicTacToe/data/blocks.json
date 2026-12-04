@@ -2,8 +2,8 @@
   "_comment": "Maps reacTIVision fiducial IDs to X game pieces and program blocks. Each ID may be used once. Edit labels freely; type names must stay as they are.",
   "xPieces": { "ids": [0, 1, 2, 3, 4] },
   "types": {
-    "HAT":    { "label": "on robot's turn",                                               "ids": [5] },
-    "WIN":    { "label": "if robot can win on next turn, play winning square",            "ids": [6] },
+    "HAT":    { "label": "on Max's turn",                                               "ids": [5] },
+    "WIN":    { "label": "if Max can win on next turn, play winning square",            "ids": [6] },
     "BLOCK":  { "label": "if opponent can win on their next turn, play blocking square",  "ids": [7] },
     "CENTER": { "label": "if center is free, play center",                                "ids": [8] },
     "CORNER": { "label": "if corner is free, play a random corner",                       "ids": [9] },

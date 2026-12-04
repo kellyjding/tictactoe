@@ -1,10 +1,10 @@
-// Game board: X comes from the pieces on the real board, O is the robot's move.
+// Game board: X comes from the pieces on the real board, O is Max's move.
 
 void drawBoard() {
   fill(30);
   textAlign(LEFT, BOTTOM);
   textSize(15);
-  text("Game - you are X", BOARD_X, BOARD_Y - 8);
+  text("You are X, Max is O", BOARD_X, BOARD_Y - 8);
   drawButton(RESET_X, RESET_Y, RESET_W, "Reset board", overReset());
 
   List<Integer> conflicts = match.conflicts();
@@ -29,7 +29,7 @@ void drawBoard() {
       textAlign(CENTER, CENTER);
       text(shown, x + CELL / 2, y + CELL / 2 - 6);
     } else if (sq == previewSquare()) {
-      // where the robot would answer if you locked in now
+      // where Max would answer if you locked in now
       fill(200, 60, 40, 75);
       textSize(64);
       textAlign(CENTER, CENTER);
@@ -37,7 +37,7 @@ void drawBoard() {
       fill(200, 60, 40, 150);
       textSize(11);
       textAlign(CENTER, BOTTOM);
-      text("robot's plan", x + CELL / 2, y + CELL - 5);
+      text("Max's plan", x + CELL / 2, y + CELL - 5);
     }
   }
   int[] line = game.winningLine();
@@ -49,60 +49,7 @@ void drawBoard() {
 
   drawLockButton();
 
-  // Whose turn, what's wrong, and why the robot did what it did
-  float y = LOCK_Y + LOCK_H + 14;
-  float w = PROG_X - BOARD_X - 30;
-  Match.State st = match.state();
-  String headline;
-  color hc;
-  if (st == Match.State.ROBOT_TURN) {
-    headline = proposal.moved()
-      ? "The robot would play square " + proposal.square + ". Move your X to try other squares, then press Lock in move."
-      : "The robot can't move yet";
-    hc = proposal.moved() ? color(20) : color(180, 60, 40);
-  } else {
-    headline = match.message();
-    boolean bad = st == Match.State.TOO_MANY_X || st == Match.State.X_MISSING || st == Match.State.CONFLICT;
-    hc = bad ? color(180, 60, 40) : color(20);
-  }
-  fill(hc);
-  textAlign(LEFT, TOP);
-  textSize(15);
-  textLeading(19);
-  text(headline, BOARD_X, y, w, 42);
-  y += 44;
-
-  textSize(12);
-  if (!boardReading.stable) {
-    fill(150, 100, 0);
-    text("Reading the board...", BOARD_X, y);
-    y += 18;
-  }
-  for (String p : boardReading.problems) {
-    fill(180, 60, 40);
-    text(p, BOARD_X, y);
-    y += 18;
-  }
-
-  BotTrace t = shownTrace();
-  if (t == null) return;
-  y += 4;
-  fill(110);
-  text(st == Match.State.ROBOT_TURN ? "Robot's plan:" : "Robot's last move:", BOARD_X, y);
-  y += 18;
-  fill(40);
-  textSize(13);
-  textLeading(17);
-  text(t.summary, BOARD_X, y, w, 40);
-  y += 42;
-  fill(110);
-  textSize(11);
-  textLeading(15);
-  for (String s : t.steps) {
-    if (y > height - 70) break;
-    text(s, BOARD_X, y, w, 32);
-    y += 28;
-  }
+  drawMax(LOCK_Y + LOCK_H + 18);
 }
 
 float cellCX(int sq) { return BOARD_X + ((sq - 1) % 3) * CELL + CELL / 2; }

@@ -62,7 +62,7 @@ public class Match {
     int x = xs.size(), o = oMoves.size();
     switch (state()) {
       case CONFLICT:
-        return "Square " + conflicts().get(0) + " has an X piece on the robot's O. Move that X.";
+        return "Square " + conflicts().get(0) + " has an X piece on Max's O. Move that X.";
       case X_MISSING:
         return "An X piece is missing. Put it back, or press Reset board to start over.";
       case TOO_MANY_X:
@@ -71,11 +71,11 @@ public class Match {
         return "Too many Xs: place one X per turn (take " + extra + " off).";
       case OVER: {
         Game g = game();
-        String end = g.winner() == HUMAN ? "You win!" : g.winner() == ROBOT ? "The robot wins." : "Draw.";
+        String end = g.winner() == HUMAN ? "You win!" : g.winner() == ROBOT ? "Max wins." : "Draw.";
         return end + " Take the X pieces off and press Reset board.";
       }
       case ROBOT_TURN:
-        return "Robot's turn.";
+        return "Max's turn.";
       default:
         return "Your turn: put an X piece on the board.";
     }

@@ -1,6 +1,6 @@
 // Scratch-style blocks, drawn to match the reference design. Shapes are defined in
 // "block units" (the reference SVG's pixels) and scaled when drawn.
-//   hat:   yellow cap, "on robot's turn"
+//   hat:   yellow cap, "on Max's turn"
 //   if:    orange C block "if <condition> then", holding the action as an inner block
 //   stack: plain block, e.g. "play random square"
 // Labels of the form "if <condition>, <action>" (data/blocks.json) become if blocks.
